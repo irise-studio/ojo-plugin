@@ -2,9 +2,23 @@
   <strong>简体中文</strong> | <a href="README.en.md">English</a>
 </p>
 
-# OJO：按 agent 安装
+# OJO Plugin
 
-OJO 帮助 agent 检查和转换本地网站、同步 workspace、构建 prototype、生成状态快照，以及执行用户授权的发布和远程对话。按使用的 agent 选择安装方式：
+在 Codex 中使用 OJO 插件，或在 Claude Code 和其他 agent 中使用同一套 skills，直接处理 OJO 项目和本地原型。
+
+## 当前功能
+
+| 任务 | 能力 |
+| --- | --- |
+| 查找 OJO 项目 | 通过 `ojo project list` 查看当前账号的项目。使用前检查已安装的 CLI 是否提供该命令。 |
+| 请 OJO 评审现有项目 | 提供项目链接或 ID，通过 `ojo chat` 请 OJO 在项目内给出优化建议，无需下载项目。用 `ojo query` 查进度，完整回复可在项目对话中查看。 |
+| 在本地编辑原型 | 同步指定项目的 prototype workspace，校验 manifest，构建原型并生成页面状态快照。 |
+| 将本地应用转为 OJO 原型 | 先做只读兼容性预检。符合条件的 React + Vite 应用可基于真实的 OJO 导出转换，再校验构建与状态快照。 |
+| 发布已验证的原型 | 在获得授权后发布到指定项目。发布前检查当前 CLI 的发布和 Team 管理能力，设置并核验 Team，发布后回读产物。 |
+
+本地 Irise Web 画布预览暂不可用。远程工作流使用经过校验的 CLI 或 API。更多用法见 [Codex 插件文档](codex-plugin/README.md)。
+
+## 按 agent 安装
 
 | 使用环境 | 安装内容 | 安装方式 |
 | --- | --- | --- |

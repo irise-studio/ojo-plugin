@@ -8,15 +8,16 @@ This page covers the Codex plugin. Claude Code and other agents install CLI + st
 
 ## Features
 
-The OJO plugin helps Codex connect local websites and applications to OJO workflows. It currently supports:
+The OJO plugin works directly with remote projects and can also prepare and validate prototypes locally.
 
 - read-only compatibility preflight for non-OJO projects;
 - behavior-preserving conversion of local projects based on a real OJO export;
 - synchronization of a specified project's prototype workspace followed by manifest validation;
 - local prototype validation and builds through the OJO export's own scripts, plus state snapshot generation and checks;
 - publication of validated content to a specified OJO project only after explicit user authorization;
-- default Team selection and API readback for authorized imports;
-- verified `ojo chat` and `ojo query` operations for optimization proposals and user-approved remote execution.
+- Team setup and API verification for authorized imports, using the Prototyping Team by default or the Team the user specifies;
+- project discovery for the current account when the installed CLI provides `ojo project list`;
+- reviews or authorized work directly in the selected project via `ojo chat`, with `ojo query` reporting the latest run status. Remote reviews require no workspace sync. The full reply is available in the project conversation.
 
 The plugin includes these skills:
 
@@ -27,14 +28,14 @@ The plugin includes these skills:
 | `generate-irise-snapshots` | Generate and validate page state snapshots |
 | `ojo-workspace` | Synchronize workspaces, publish with authorization, and run remote OJO chat and query operations |
 
-The plugin is displayed as **OJO**.
+The plugin is displayed as **OJO**. Local Irise Web canvas preview is temporarily unavailable. Remote operations use verified CLI or API operations.
 
 ## Requirements
 
 - Read access to the `irise-studio/ojo-plugin` repository;
 - Node.js 20 or newer;
 - automatic installation also requires npm, Git, npm/GitHub network access, and an official Codex CLI supporting `codex plugin add` (verified with `0.163.0`);
-- The next CLI `@touchine-ai/ojo` or a compatible `@touchine/ojo` 1.x release starting at `1.0.9`, available as `ojo` on `PATH` or selected with `OJO_CLI_BIN`;
+- `@touchine-ai/ojo` 2.x with server.v1 capabilities, available as `ojo` on `PATH` or selected with `OJO_CLI_BIN`;
 - a valid OJO login and the relevant project permissions for synchronization, publication, remote chat, and query operations.
 
 Install the currently verified CLI release:
@@ -116,7 +117,7 @@ Download the prototype workspace for project <projectId> and validate its manife
 ```
 
 ```text
-Ask OJO for an optimization proposal for project <projectId>, show me the actual response, and wait for my confirmation before execution.
+Ask OJO to review the current prototype directly in <project link or ID> and give me optimization suggestions only.
 ```
 
 For the underlying marketplace installation model, see the [official OpenAI plugin packaging documentation](https://developers.openai.com/plugins/build/plugins).
