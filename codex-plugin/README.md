@@ -8,15 +8,16 @@
 
 ## 插件功能
 
-OJO 插件帮助 Codex 将本地网站或应用接入 OJO 工作流。当前支持：
+OJO 插件可以直接操作远程 OJO 项目，也可在本地准备和验证原型。
 
 - 对非 OJO 项目执行只读兼容性预检；
 - 基于真实 OJO export，在保留现有行为的前提下转换本地项目；
 - 同步指定 OJO 项目的 prototype workspace，并校验 manifest；
 - 使用 OJO export 自带脚本在本地校验、构建 prototype，并生成和检查状态快照；
 - 仅在用户明确授权后，将已校验的内容发布到指定 OJO 项目；
-- 为授权导入选择默认 Team，并通过 API 回读结果；
-- 通过经过验证的 `ojo chat` 和 `ojo query` 获取优化方案，并在用户确认后执行远程请求。
+- 为授权导入设置用户指定的 Team，未指定时使用原型设计团队，并通过 API 核验；
+- 使用已安装 CLI 提供的 `ojo project list` 查看当前账号的项目；
+- 通过 `ojo chat` 直接在指定项目内请 OJO 评审或执行已获授权的操作，通过 `ojo query` 跟踪最近一轮运行状态。远程评审无需同步 workspace，完整回复可在项目对话中查看。
 
 插件包含以下 skills：
 
@@ -27,14 +28,14 @@ OJO 插件帮助 Codex 将本地网站或应用接入 OJO 工作流。当前支�
 | `generate-irise-snapshots` | 生成和校验页面状态快照 |
 | `ojo-workspace` | 同步 workspace、执行已授权发布，以及运行远程 OJO 对话和查询 |
 
-插件显示名称为 **OJO**。
+插件显示名称为 **OJO**。本地 Irise Web 画布预览暂不可用，远程操作通过经过校验的 CLI 或 API 完成。
 
 ## 安装要求
 
 - 能够访问 `irise-studio/ojo-plugin` 仓库；
 - Node.js 20 或更高版本；
 - 自动安装还需要 npm、Git、可访问 npm/GitHub 的网络，以及支持 `codex plugin add` 的官方 Codex CLI（已验证 `0.163.0`）；
-- 新版 `@touchine-ai/ojo` 或兼容的 `@touchine/ojo` 1.x（最低 `1.0.9`）：命令名为 `ojo` 且位于 `PATH`，或通过 `OJO_CLI_BIN` 指定；
+- `@touchine-ai/ojo` 2.x，具备 server.v1 能力：命令名为 `ojo` 且位于 `PATH`，或通过 `OJO_CLI_BIN` 指定；
 - 对于同步、发布、远程对话和查询，需要有效的 OJO 登录状态及相应项目权限。
 
 安装当前已验证的 CLI 版本：
@@ -116,5 +117,5 @@ codex plugin marketplace upgrade irise-studio
 ```
 
 ```text
-让 OJO 为项目 <projectId> 生成优化方案，展示真实回复并等待我确认后再执行。
+让 OJO 直接在项目 <项目链接或 ID> 里评审现有原型，只给优化建议。
 ```
