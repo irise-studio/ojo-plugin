@@ -17,6 +17,10 @@ const importCommands = {
   prototypePublish: [["prototype", "publish"], [/Usage: ojo prototype publish/, /--project-id <projectId>/, /--json/]],
 };
 
+const optionalCommands = {
+  chatHistory: [["chat", "history"], [/Usage: ojo chat history/, /--project-id <projectId>/, /--json/]],
+};
+
 export const NEXT_CLI_PACKAGE = "@touchine-ai/ojo@latest";
 
 // run receives an argument array and returns stdout, or throws a process error.
@@ -45,10 +49,19 @@ export function checkOjoCli(run, { importProject = false, legacyImport = false }
     const commands = importProject ? { ...sharedCommands, ...importCommands } : sharedCommands;
     for (const [name, [args, patterns]] of Object.entries(commands)) {
       const output = run([...args, "--help"]);
-      checks[name] = patterns.every((pattern) => pattern.test(output));
+      checks[name] = typeof output === "string" && patterns.every((pattern) => pattern.test(output));
+    }
+    const optionalChecks = {};
+    for (const [name, [args, patterns]] of Object.entries(optionalCommands)) {
+      try {
+        const output = run([...args, "--help"]);
+        optionalChecks[name] = typeof output === "string" && patterns.every((pattern) => pattern.test(output));
+      } catch {
+        optionalChecks[name] = false;
+      }
     }
     const ok = Object.values(checks).every(Boolean);
-    return { ok, version, generation, checks, legacyImport: false, importProject: importProject && ok, ...(ok ? {} : { reason: "unsupported_ojo_cli_commands" }) };
+    return { ok, version, generation, checks, optionalChecks, legacyImport: false, importProject: importProject && ok, ...(ok ? {} : { reason: "unsupported_ojo_cli_commands" }) };
   } catch (error) {
     return { ok: false, reason: error?.code === "ENOENT" ? "not_found" : "cli_check_failed" };
   }

@@ -48,3 +48,63 @@ test('import rejects a Team command that cannot synchronize associated Skills', 
   };
   assert.equal(checkOjoCli(run,{importProject:true}).ok,false);
 });
+
+test('older 2.x CLI falling back to parent chat help remains ok with optionalChecks.chatHistory false', () => {
+  const f = fixture();
+  const run = (args) => {
+    const out = f.run(args);
+    if (args.slice(0, -1).join(' ') === 'chat history') {
+      return 'Usage: ojo chat [options]\n  --message <msg>\n  --project-id <projectId>\n  --json\n';
+    }
+    return out;
+  };
+  const result = checkOjoCli(run);
+  assert.equal(result.ok, true);
+  assert.equal(result.optionalChecks.chatHistory, false);
+});
+
+test('older 2.x CLI throwing on chat history --help remains ok with optionalChecks.chatHistory false', () => {
+  const f = fixture();
+  const run = (args) => {
+    if (args.slice(0, -1).join(' ') === 'chat history') {
+      throw new Error('too many arguments for chat');
+    }
+    return f.run(args);
+  };
+  const result = checkOjoCli(run);
+  assert.equal(result.ok, true);
+  assert.equal(result.optionalChecks.chatHistory, false);
+});
+
+test('newer 2.x CLI with chat history sets optionalChecks.chatHistory true', () => {
+  const f = fixture();
+  const run = (args) => {
+    if (args.slice(0, -1).join(' ') === 'chat history') {
+      return 'Usage: ojo chat history [options]\n  --project-id <projectId>\n  --json\n';
+    }
+    return f.run(args);
+  };
+  const baseResult = checkOjoCli(run);
+  assert.equal(baseResult.ok, true);
+  assert.equal(baseResult.optionalChecks.chatHistory, true);
+  const importResult = checkOjoCli(run, { importProject: true });
+  assert.equal(importResult.ok, true);
+  assert.equal(importResult.importProject, true);
+  assert.equal(importResult.optionalChecks.chatHistory, true);
+});
+
+test('partial chat history help missing required flags leaves ok true and optionalChecks.chatHistory false', () => {
+  const f = fixture();
+  for (const partial of [
+    'Usage: ojo chat history [options]\n  --json\n',
+    'Usage: ojo chat history [options]\n  --project-id <projectId>\n',
+  ]) {
+    const run = (args) => {
+      if (args.slice(0, -1).join(' ') === 'chat history') return partial;
+      return f.run(args);
+    };
+    const result = checkOjoCli(run);
+    assert.equal(result.ok, true);
+    assert.equal(result.optionalChecks.chatHistory, false);
+  }
+});

@@ -11,7 +11,7 @@ Use the OJO plugin in Codex or the same skills in Claude Code and other agents t
 | Task | Capability |
 | --- | --- |
 | Find OJO projects | Run `ojo project list` to see the current account’s projects. Check that the installed CLI provides this command. |
-| Ask OJO to review an existing project | Provide a project link or ID and use `ojo chat` to request optimization suggestions in the project without downloading it. Use `ojo query` to check progress and open the project conversation for the full reply. |
+| Ask OJO to review an existing project | Provide a project link or ID and use `ojo chat` to request optimization suggestions in the project without downloading it. Use `ojo query` to check progress, retrieve the full reply with `ojo chat history` when supported by the installed CLI, or open the project conversation. |
 | Edit a prototype locally | Sync the selected project’s prototype workspace, validate manifests, build the prototype, and generate page state snapshots. |
 | Convert a local app to an OJO prototype | Start with a read-only compatibility check. Convert eligible React + Vite apps using a real OJO export, then verify the build and state snapshots. |
 | Publish a validated prototype | Publish to the specified project after authorization. Check the installed CLI’s publication and Team capabilities, set and verify the Team, and read back the published artifacts. |
