@@ -17,7 +17,7 @@ The OJO plugin works directly with remote projects and can also prepare and vali
 - publication of validated content to a specified OJO project only after explicit user authorization;
 - Team setup and API verification for authorized imports, using the Prototyping Team by default or the Team the user specifies;
 - project discovery for the current account when the installed CLI provides `ojo project list`;
-- reviews or authorized work directly in the selected project via `ojo chat`, with `ojo query` reporting the latest run status. Remote reviews require no workspace sync. The full reply is available in the project conversation.
+- reviews or authorized work directly in the selected project via `ojo chat`, with `ojo query` reporting the latest run status. Remote reviews require no workspace sync. When the installed CLI supports it, `ojo chat history` retrieves project conversation history and the full reply; otherwise check the project conversation.
 
 The plugin includes these skills:
 

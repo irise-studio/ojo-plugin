@@ -1,6 +1,6 @@
 ---
 name: ojo-workspace
-description: Use OJO CLI authentication and verified APIs to synchronize an OJO workspace, import an explicitly authorized validated prototype, manage its Team, or run user-requested remote OJO chat and status queries. Local Irise Web canvas startup and localhost preview are disabled. Route non-OJO local website optimization through convert-to-ojo first.
+description: Use OJO CLI authentication and verified APIs to synchronize an OJO workspace, import an explicitly authorized validated prototype, manage its Team, or run user-requested remote OJO chat, status queries, and conversation history retrieval. Local Irise Web canvas startup and localhost preview are disabled. Route non-OJO local website optimization through convert-to-ojo first.
 ---
 
 # OJO Workspace
@@ -48,9 +48,9 @@ Before publication, follow [Team configuration](references/upload-team.md) to re
 
 ## Remote proposal and execution
 
-Use only verified `ojo chat --message ... --project-id ... --json` and `ojo query --project-id ... --json` commands. Omitting a project ID from chat can create a project, so do so only when the user explicitly requests a new conversation project.
+Use only verified `ojo chat --message ... --project-id ... --json`, `ojo query --project-id ... --json`, and—when `optionalChecks.chatHistory` is `true`—`ojo chat history --project-id ... --json` commands to dispatch remote messages, check run status, read project conversation history, and retrieve full assistant responses. Omitting a project ID from `chat` can create a project, so do so only when the user explicitly requests a new conversation project.
 
-Do not present Codex-authored text as OJO output. If complete response content is unavailable, report dispatch and status separately.
+Do not present Codex-authored text as OJO output. If `chat history` is unavailable or complete response content cannot be retrieved, report dispatch and status separately.
 
 ## Disabled canvas workflow
 
@@ -58,4 +58,4 @@ Do not request or start an `irise-web` checkout, run undocumented canvas command
 
 ## Handoff
 
-Report the CLI version, environment, project ID, local workspace path, exact local validation commands, snapshot evidence, authorized import target and readback, Team verification, and remote chat/query result when requested.
+Report the CLI version, environment, project ID, local workspace path, exact local validation commands, snapshot evidence, authorized import target and readback, Team verification, and remote chat/query/history result when requested.

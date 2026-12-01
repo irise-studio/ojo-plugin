@@ -39,7 +39,7 @@ Use the parent's publication requirements and the OJO Workspace CLI contract. Co
 
 ## Remote proposal and approved execution
 
-When the user asks OJO’s remote agent to propose or execute optimization, follow [remote chat](../../ojo-workspace/references/remote-chat.md). Verify the existing `ojo chat` / `ojo query` commands, send a proposal-only request to the imported project, retrieve the actual answer, and wait for the requested confirmation before sending implementation instructions. Upload alone does not send a message. Missing response content or a failed remote call is a capability/runtime limitation, not a blanket chat prohibition. Never present Codex-authored analysis as OJO output.
+When the user asks OJO’s remote agent to propose or execute optimization, follow [remote chat](../../ojo-workspace/references/remote-chat.md). Verify the existing `ojo chat` / `ojo query` commands (and `ojo chat history` when `optionalChecks.chatHistory` is `true`), send a proposal-only request to the imported project, retrieve the actual answer, and wait for the requested confirmation before sending implementation instructions. Upload alone does not send a message. Missing response content or a failed remote call is a capability/runtime limitation, not a blanket chat prohibition. Never present Codex-authored analysis as OJO output.
 
 ## Routing examples for review
 

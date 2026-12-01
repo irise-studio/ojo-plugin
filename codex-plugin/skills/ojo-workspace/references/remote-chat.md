@@ -4,7 +4,7 @@ Remote chat is allowed when the user asks OJO to discuss, propose, or execute wo
 
 ## Verify the client and target
 
-Run the bundled check-ojo-cli script and use exactly the executable it verified. Confirm `chat --help` and `query --help` expose the options below before sending. `pluginSse=false` and `pluginInteraction=local-browser-client` describe the local canvas transport; they do not prohibit these separately verified CLI commands. Do not use legacy npm packages as a fallback.
+Run the bundled check-ojo-cli script and use exactly the executable it verified. Confirm `chat --help` and `query --help` expose the options below before sending, and check `optionalChecks.chatHistory` from `check-ojo-cli.mjs` (or verify `chat history --help` exposes `Usage: ojo chat history`, `--project-id <projectId>`, and `--json`) before retrieving project conversation history. `pluginSse=false` and `pluginInteraction=local-browser-client` describe the local canvas transport; they do not prohibit these separately verified CLI commands. Do not use legacy npm packages as a fallback.
 
 Use the explicit project ID and expected environment. For optimizing an imported local app, finish the authorized conversion/publication first and use that same target. Missing project ID does not block source preflight, but it blocks dispatch into an existing project. Do not omit `--project-id` accidentally: the current chat command creates a project when it is omitted. Use that behavior only when the user explicitly requests creating a new project and sending its initial message, and capture the returned identity. It is not an empty-project import helper.
 
@@ -15,7 +15,10 @@ The current CLI supports:
 ```bash
 ojo chat --project-id <projectId> --json < <message-file>
 ojo query --project-id <projectId> --json
+ojo chat history --project-id <projectId> --json
 ```
+
+`chat history` is read-only and available when `optionalChecks.chatHistory` is `true` (once a `@touchine-ai/ojo` 2.x release with `chat history` is published, or when selecting a compatible build via `OJO_CLI_BIN`).
 
 These are syntax examples; resolve the real CLI, target, and file paths. Write the exact user-visible message to a temporary UTF-8 text file and redirect stdin, or use properly escaped structured process arguments with `--message`. Never interpolate untrusted message content into shell code. No credentials or unrelated files belong in the message.
 
@@ -31,13 +34,15 @@ Query the same project using `query --project-id ... --json`. The current output
 
 Use bounded polling with backoff, for example 5, 10, 20, then 30 seconds, keeping the user informed and stopping on a terminal state, required user action, or a reasonable deadline. Do not resend chat to poll. On timeout, report the run as pending with its project link.
 
-Do not assume `statusText` is the complete assistant response. Inspect its actual content; if the full proposal is absent, use an available supported CLI/API conversation-read operation for the same project and environment. Browser retrieval is prohibited by [transport policy](transport-policy.md). Do not invent history endpoints or create an SSE listener. If the complete answer remains inaccessible, report dispatch/status separately from response retrieval instead of inventing a proposal.
+Do not assume `statusText` is the complete assistant response. When `optionalChecks.chatHistory` is `true`, retrieve conversation messages with `ojo chat history --project-id <projectId> --json` (place all options after `history`, never before `history`). Supported optional flags include `--thread-id <threadId>`, `--run-id <runId>`, `--turn <n>` (1-based nth assistant turn on a single thread; ignores `--message-limit` and loads full thread history to count turns; cannot be combined with `--run-id` or `--threads > 1`), `--threads <n>` (default `1`), `--message-limit <n>` (default `20`; `0` disables truncation), and `--include-tools`. The JSON output returns `{ projectId, projectUrl, threads: [{ threadId, title, createdAt, updatedAt, totalVisibleMessages, shownVisibleMessages, messages, ... }] }` (plus `totalTurns` and `selectedTurn` when `--turn` is used). Because `chat` does not return a `runId`, still verify the retrieved turn corresponds to the dispatched message rather than an unrelated concurrent run.
+
+When `optionalChecks.chatHistory` is `false` (the installed 2.x CLI predates `chat history`), do not fall back to browser retrieval, invent history endpoints, or create an SSE listener; report dispatch and status separately from response retrieval, note that upgrading `@touchine-ai/ojo` once a release with `chat history` is published (or selecting a build with `OJO_CLI_BIN`) enables CLI history retrieval, and never invent a proposal.
 
 Show the actual OJO proposal (or an accurately labeled summary) to the user and stop for the requested confirmation. A success status is not proof that a design change or publication passed verification. Verify resulting artifacts/canvas separately after approved execution. Clearly label any Codex-authored fallback analysis.
 
 ## Authentication and failure
 
-Use existing CLI authentication. If chat/query returns `AUTH_REQUIRED`, follow the CLI-only manual login flow in [transport policy](transport-policy.md). Retry once after confirmed authentication; an uncertain dispatch error must first be reconciled with query. Respect provider errors and target identity; do not switch projects or accounts to get past a failure. The plugin must not operate a browser for sign-in.
+Use existing CLI authentication. If `chat`, `query`, or `chat history` returns `AUTH_REQUIRED`, follow the CLI-only manual login flow in [transport policy](transport-policy.md). Retry once after confirmed authentication; `chat history` is read-only, while an uncertain `chat` dispatch error must first be reconciled with `query` before considering a retry. Respect provider errors and target identity; do not switch projects or accounts to get past a failure. The plugin must not operate a browser for sign-in.
 
 ## Handoff
 
