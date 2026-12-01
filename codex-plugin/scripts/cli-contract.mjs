@@ -21,7 +21,8 @@ const optionalCommands = {
   chatHistory: [["chat", "history"], [/Usage: ojo chat history/, /--project-id <projectId>/, /--json/]],
 };
 
-export const NEXT_CLI_PACKAGE = "@touchine-ai/ojo@latest";
+export const NEXT_CLI_PACKAGE_NAME = "@touchine-ai/ojo";
+export const NEXT_CLI_PACKAGE = `${NEXT_CLI_PACKAGE_NAME}@latest`;
 
 // run receives an argument array and returns stdout, or throws a process error.
 export function checkOjoCli(run, { importProject = false, legacyImport = false } = {}) {

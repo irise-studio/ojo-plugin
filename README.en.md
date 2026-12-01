@@ -70,7 +70,7 @@ Your agent must support `SKILL.md` and load the selected directory. The [Agent S
 
 ## CLI and skills
 
-All three paths preserve an OJO CLI that passes the contract check, running `npm install --global @touchine-ai/ojo@latest` only when missing. Requires `@touchine-ai/ojo` 2.x with server.v1 capabilities. An incompatible existing CLI stops installation; select a custom executable with `OJO_CLI_BIN`.
+All three paths install `@touchine-ai/ojo@latest` when missing and automatically update an outdated or prerelease (`beta`/`next`) global `2.x` CLI to the latest `2.x` stable release, while preserving up-to-date or newer compatible `2.x` stable releases. Requires `@touchine-ai/ojo` 2.x with server.v1 capabilities. An incompatible existing CLI stops installation; select a custom executable with `OJO_CLI_BIN` (auto-update is skipped when `OJO_CLI_BIN` is set).
 
 Claude Code and other agents receive the same four skills, including references, snapshot scripts, and CLI helpers. Installed skills remain usable after the npx cache is removed.
 
@@ -86,7 +86,7 @@ Claude Code and other agents receive the same four skills, including references,
 - Node.js 20+, npm, and npm network access. Codex marketplace and GitHub-source installer commands also require Git and GitHub access.
 - Append `--dry-run` to any installation command to check and preview without installing CLI or writing skills/marketplace state. Use `--help` for all options.
 - Authentication is separate. Run `ojo auth login` when remote operations need it; a valid account and project permissions are required.
-- Rerun the same command to refresh the plugin or update installer-managed skills. Conflicting names or locally modified standalone skills stop installation. Preserve edits, move conflicting directories aside, or choose another `--skills-dir` before retrying. Unrelated skills remain untouched.
+- Rerun the same command to update an outdated or prerelease global CLI to the latest `2.x` stable release, refresh the plugin, or update installer-managed skills. Conflicting names or locally modified standalone skills stop installation. Preserve edits, move conflicting directories aside, or choose another `--skills-dir` before retrying. Unrelated skills remain untouched.
 - If the global npm executable directory is outside `PATH`, installation stops. Inspect `npm prefix -g`, add `<prefix>/bin` on macOS/Linux or `<prefix>` on Windows to `PATH`, and retry.
 - Fix or unset an invalid `OJO_CLI_BIN`. On Windows, supported choices are official npm shims, JavaScript entries, or native executables; arbitrary batch wrappers are unsupported.
 
