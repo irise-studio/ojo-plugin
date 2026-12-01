@@ -18,7 +18,7 @@ ojo query --project-id <projectId> --json
 ojo chat history --project-id <projectId> --json
 ```
 
-`chat history` is read-only and available on newer `@touchine-ai/ojo` 2.x builds (`optionalChecks.chatHistory: true`).
+`chat history` is read-only and available when `optionalChecks.chatHistory` is `true` (once a `@touchine-ai/ojo` 2.x release with `chat history` is published, or when selecting a compatible build via `OJO_CLI_BIN`).
 
 These are syntax examples; resolve the real CLI, target, and file paths. Write the exact user-visible message to a temporary UTF-8 text file and redirect stdin, or use properly escaped structured process arguments with `--message`. Never interpolate untrusted message content into shell code. No credentials or unrelated files belong in the message.
 
@@ -34,7 +34,7 @@ Query the same project using `query --project-id ... --json`. The current output
 
 Use bounded polling with backoff, for example 5, 10, 20, then 30 seconds, keeping the user informed and stopping on a terminal state, required user action, or a reasonable deadline. Do not resend chat to poll. On timeout, report the run as pending with its project link.
 
-Do not assume `statusText` is the complete assistant response. When `optionalChecks.chatHistory` is `true`, retrieve conversation messages with `ojo chat history --project-id <projectId> --json`. Supported optional flags include `--thread-id <threadId>`, `--run-id <runId>`, `--turn <n>` (1-based nth assistant turn on a single thread; cannot be combined with `--run-id` or `--threads > 1`), `--threads <n>` (default `1`), `--message-limit <n>` (default `20`; `0` disables truncation), and `--include-tools`. The JSON output returns `{ projectId, projectUrl, threads: [{ threadId, title, createdAt, updatedAt, totalVisibleMessages, shownVisibleMessages, messages, ... }] }` (plus `totalTurns` and `selectedTurn` when `--turn` is used). Because `chat` does not return a `runId`, still verify the retrieved turn corresponds to the dispatched message rather than an unrelated concurrent run.
+Do not assume `statusText` is the complete assistant response. When `optionalChecks.chatHistory` is `true`, retrieve conversation messages with `ojo chat history --project-id <projectId> --json` (place all options after `history`, never before `history`). Supported optional flags include `--thread-id <threadId>`, `--run-id <runId>`, `--turn <n>` (1-based nth assistant turn on a single thread; ignores `--message-limit` and loads full thread history to count turns; cannot be combined with `--run-id` or `--threads > 1`), `--threads <n>` (default `1`), `--message-limit <n>` (default `20`; `0` disables truncation), and `--include-tools`. The JSON output returns `{ projectId, projectUrl, threads: [{ threadId, title, createdAt, updatedAt, totalVisibleMessages, shownVisibleMessages, messages, ... }] }` (plus `totalTurns` and `selectedTurn` when `--turn` is used). Because `chat` does not return a `runId`, still verify the retrieved turn corresponds to the dispatched message rather than an unrelated concurrent run.
 
 When `optionalChecks.chatHistory` is `false` (the installed 2.x CLI predates `chat history`), do not fall back to browser retrieval, invent history endpoints, or create an SSE listener; report dispatch and status separately from response retrieval, note that upgrading `@touchine-ai/ojo` once a release with `chat history` is published (or selecting a build with `OJO_CLI_BIN`) enables CLI history retrieval, and never invent a proposal.
 
