@@ -15,7 +15,7 @@ if (args.length === 1 && ["--version", "-v"].includes(args[0])) {
 
 Usage: ojo-plugin [install] [--agent codex|claude-code|other] [--skills-dir <directory>] [--dry-run]
 
-Install the OJO CLI when missing, then install for the selected agent:
+Install or update the OJO CLI to the latest 2.x stable release, then install for the selected agent:
   codex        Codex marketplace/plugin (default; requires Codex CLI and Git)
   claude-code  Standalone skills in ~/.claude/skills (or CLAUDE_CONFIG_DIR/skills)
   other        Standalone skills in ~/.agents/skills
@@ -25,7 +25,7 @@ Other agents must support SKILL.md and load the chosen directory.
 Claude Code/other installs do not require Codex or use a plugin manager.
 
 Requires Node.js 20+ and npm. Git is also needed for GitHub-source npx installs.
-An existing compatible OJO CLI is preserved. OJO_CLI_BIN selects a custom CLI.
+Outdated or prerelease global 2.x CLIs update to the latest 2.x stable release; newer stable 2.x releases stay. OJO_CLI_BIN selects a custom CLI without auto-update.
 --dry-run prints the install commands without executing them.
 --version prints the installer version. --help prints this message.
 

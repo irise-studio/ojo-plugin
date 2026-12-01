@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { install } from "../lib/install.mjs";
+import { install, needsStableCliUpdate } from "../lib/install.mjs";
 import { checkOjoCli } from "../codex-plugin/scripts/cli-contract.mjs";
 
 // External processes are the boundary: npm/Codex would otherwise write real user state.
@@ -24,7 +24,7 @@ const help = {
 
 function environment(options = {}) {
   const state = {
-    cli: "2.0.0-next.13", marketplace: null, installed: false, enabled: true,
+    cli: "2.0.5", latestCli: "2.0.5", marketplace: null, installed: false, enabled: true,
     mutations: [], calls: [], output: [], ...options,
   };
   const ok = (value = "") => ({ status: 0, stdout: typeof value === "string" ? value : JSON.stringify(value), stderr: "" });
@@ -37,6 +37,9 @@ function environment(options = {}) {
       if (args[0] === "capabilities") return ok(state.capabilities ?? { schemaVersion: 2, generation: "next", serviceApi: "server.v1" });
       return ok(state.brokenCli ? "missing subcommand" : help[args.slice(0, -1).join(" ")]);
     }
+    if (command === "npm" && args[0] === "view") {
+      return state.failLatestCheck ? fail("registry unreachable") : ok(state.latestCli);
+    }
     if (args.includes("--help")) return state.oldCodex ? fail("unknown command") : ok("help");
     if (args.join(" ") === "plugin marketplace list --json") {
       return state.badJson ? ok("not JSON") : ok({ marketplaces: state.marketplace ? [state.marketplace] : [] });
@@ -45,9 +48,15 @@ function environment(options = {}) {
       return ok({ installed: state.installed ? [{ pluginId: "ojo@irise-studio", installed: true, enabled: state.enabled }] : [], available: [] });
     }
     state.mutations.push([command, ...args]);
-    if (state.failAt === args[1]) return fail("network or permission failure");
-    if (command === "npm") state.cli = state.installNotOnPath ? null : "2.0.0-next.10";
-    else if (args[1] === "marketplace") state.marketplace = ownMarketplace();
+    if (state.failAt === args[1] || (command === "npm" && state.failAt === "npm-install")) return fail("network or permission failure");
+    if (command === "npm") {
+      if (!state.shadowedCliVersion) {
+        const spec = args[2] || "";
+        const atIndex = spec.lastIndexOf("@");
+        const requested = atIndex > 0 ? spec.slice(atIndex + 1) : "";
+        state.cli = state.installNotOnPath ? null : (requested && requested !== "latest" ? requested : state.latestCli);
+      }
+    } else if (args[1] === "marketplace") state.marketplace = ownMarketplace();
     else if (args[1] === "add" && !state.missingReadback) state.installed = true;
     return ok({});
   };
@@ -84,8 +93,8 @@ test("a compatible CLI is preserved and a second install refreshes the marketpla
   ]);
 });
 
-test("the installer preserves a compatible next CLI without requiring legacy import commands", () => {
-  const { state, execute } = environment({ cli: "2.0.0-next.10" });
+test("the installer preserves an up-to-date next CLI without requiring legacy import commands", () => {
+  const { state, execute } = environment({ cli: "2.0.5", latestCli: "2.0.5" });
   execute();
   assert.equal(state.installed, true);
   assert.equal(state.mutations.some(([command]) => command === "npm"), false);
@@ -376,4 +385,85 @@ test("reinstall protects a user file named __proto__", (t) => {
   writeFileSync(userFile, "user content");
   assert.throws(() => execute({ agent: "other", homeDir }), /modified/i);
   assert.equal(readFileSync(userFile, "utf8"), "user content");
+});
+
+test("needsStableCliUpdate identifies outdated and prerelease CLIs without downgrading stable builds", () => {
+  assert.equal(needsStableCliUpdate("2.0.3", "2.0.5"), true);
+  assert.equal(needsStableCliUpdate("2.0.0-next.13", "2.0.5"), true);
+  assert.equal(needsStableCliUpdate("2.0.5-beta.1", "2.0.5"), true);
+  assert.equal(needsStableCliUpdate("2.0.5-beta.1", "2.0.3"), true);
+  assert.equal(needsStableCliUpdate("2.0.5", "2.0.5"), false);
+  assert.equal(needsStableCliUpdate("2.0.6", "2.0.5"), false);
+  assert.equal(needsStableCliUpdate("2.0.5", "3.0.0"), false);
+  assert.equal(needsStableCliUpdate("2.0.5", "2.0.6-beta.1"), false);
+});
+
+test("rerunning install upgrades outdated or prerelease global CLI to latest 2.x stable for codex and standalone agents", (t) => {
+  const codexUpgrade = environment({ cli: "2.0.3", latestCli: "2.0.5", marketplace: ownMarketplace() });
+  codexUpgrade.execute();
+  assert.equal(codexUpgrade.state.cli, "2.0.5");
+  assert.deepEqual(codexUpgrade.state.mutations, [
+    ["npm", "install", "--global", "@touchine-ai/ojo@2.0.5"],
+    ["codex", "plugin", "marketplace", "upgrade", "irise-studio"],
+    ["codex", "plugin", "add", "ojo@irise-studio", "--json"],
+  ]);
+  assert.match(codexUpgrade.state.output.join("\n"), /Updated OJO CLI to 2\.0\.5/);
+
+  const homeDir = isolatedHome(t);
+  const standaloneUpgrade = environment({ cli: "2.0.5-beta.1", latestCli: "2.0.5", oldCodex: true });
+  standaloneUpgrade.execute({ agent: "claude-code", homeDir });
+  assert.equal(standaloneUpgrade.state.cli, "2.0.5");
+  assert.deepEqual(standaloneUpgrade.state.mutations, [
+    ["npm", "install", "--global", "@touchine-ai/ojo@2.0.5"],
+  ]);
+  assert.equal(existsSync(join(homeDir, ".claude", "skills", "ojo-workspace", "SKILL.md")), true);
+});
+
+test("reinstall keeps newer 2.x stable CLI and skips update when npm latest is not a 2.x stable release", () => {
+  const newerLocal = environment({ cli: "2.0.6", latestCli: "2.0.5" });
+  newerLocal.execute();
+  assert.equal(newerLocal.state.mutations.some(([command]) => command === "npm"), false);
+  assert.match(newerLocal.state.output.join("\n"), /Keeping newer compatible OJO CLI 2\.0\.6/);
+
+  for (const latestCli of ["3.0.0", "2.0.6-beta.1"]) {
+    const nonStable = environment({ cli: "2.0.5", latestCli });
+    nonStable.execute();
+    assert.equal(nonStable.state.mutations.some(([command]) => command === "npm"), false);
+    assert.match(nonStable.state.output.join("\n"), /not a compatible 2\.x stable release/);
+  }
+});
+
+test("OJO_CLI_BIN skips npm latest lookup and auto-update even on older 2.x builds", () => {
+  const custom = environment({ cli: "2.0.3", latestCli: "2.0.5" });
+  custom.execute({ env: { PATH: "/usr/bin", OJO_CLI_BIN: "/custom path/ojo" } });
+  assert.equal(custom.state.calls.some(({ command }) => command === "npm"), false);
+  assert.match(custom.state.output.join("\n"), /Keeping custom OJO CLI 2\.0\.3/);
+});
+
+test("dry-run on outdated CLI queries npm view and previews upgrade without mutating", () => {
+  const dry = environment({ cli: "2.0.3", latestCli: "2.0.5" });
+  dry.execute({ dryRun: true });
+  assert.equal(dry.state.calls.some(({ command, args }) => command === "npm" && args[0] === "view"), true);
+  assert.equal(dry.state.mutations.length, 0);
+  assert.match(dry.state.output.join("\n"), /\[dry-run\] npm install --global @touchine-ai\/ojo@2\.0\.5/);
+  assert.doesNotMatch(dry.state.output.join("\n"), /Installation verified/);
+});
+
+test("failed latest lookup, failed CLI upgrade, and shadowed older PATH binary fail closed before marketplace or skills writes", (t) => {
+  const homeDir = isolatedHome(t);
+
+  const viewFailed = environment({ cli: "2.0.3", failLatestCheck: true });
+  assert.throws(() => viewFailed.execute({ agent: "other", homeDir }), /Failed to check latest @touchine-ai\/ojo/);
+  assert.equal(viewFailed.state.mutations.length, 0);
+  assert.deepEqual(readdirSync(homeDir), []);
+
+  const installFailed = environment({ cli: "2.0.3", latestCli: "2.0.5", failAt: "npm-install" });
+  assert.throws(() => installFailed.execute({ agent: "other", homeDir }), /network or permission failure/);
+  assert.equal(installFailed.state.mutations.length, 1);
+  assert.deepEqual(readdirSync(homeDir), []);
+
+  const shadowed = environment({ cli: "2.0.3", latestCli: "2.0.5", shadowedCliVersion: true });
+  assert.throws(() => shadowed.execute({ agent: "other", homeDir }), /shadowing/);
+  assert.equal(shadowed.state.mutations.length, 1);
+  assert.deepEqual(readdirSync(homeDir), []);
 });

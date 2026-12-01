@@ -62,7 +62,7 @@ node codex-plugin/scripts/check-ojo-cli.mjs
 npx -y github:irise-studio/ojo-plugin#main install --agent codex
 ```
 
-安装器检查 Node/Codex、保留已通过版本与命令检查的 CLI；只有缺失时才执行 `npm install --global @touchine-ai/ojo@latest`。随后注册或刷新本仓库 marketplace，执行 `codex plugin add ojo@irise-studio`，并回读已安装、已启用状态。重复运行会刷新同一来源并重新验证。
+安装器检查 Node/Codex、在缺失时安装 `@touchine-ai/ojo@latest`；若已安装的全局 `2.x` CLI 低于 npm 最新 `2.x` 正式版或处于预发布版本（如 `beta` / `next`），会在重新安装时自动升级到最新 `2.x` 正式版，已达最新或更新的 `2.x` 正式版则保留。随后注册或刷新本仓库 marketplace，执行 `codex plugin add ojo@irise-studio`，并回读已安装、已启用状态。重复运行会刷新同一来源并重新验证。
 
 命令后加 `--dry-run` 可以只检查并预览安装命令，不执行 npm 安装或 marketplace 写入。安装器不发起登录；完成后新建 Codex 任务，需要访问远程项目时运行 `ojo auth login`。
 

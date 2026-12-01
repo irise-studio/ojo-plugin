@@ -70,7 +70,7 @@ npx -y github:irise-studio/ojo-plugin#main install --agent other --skills-dir ./
 
 ## CLI 与 skills
 
-三种方式都保留通过检查的 OJO CLI，只有缺失时才执行 `npm install --global @touchine-ai/ojo@latest`。当前支持 `@touchine-ai/ojo` 2.x 和 server.v1 capabilities；已有 CLI 不兼容时会停止，`OJO_CLI_BIN` 可指定自定义可执行文件。
+三种方式都会在缺失时安装 `@touchine-ai/ojo@latest`，并在全局已安装的 `2.x` CLI 低于 npm 最新 `2.x` 正式版或处于预发布版本（如 `beta` / `next`）时自动升级到最新 `2.x` 正式版；已是最新或更新的 `2.x` 正式版会保留。当前支持 `@touchine-ai/ojo` 2.x 和 server.v1 capabilities；已有 CLI 不兼容时会停止，`OJO_CLI_BIN` 可指定自定义可执行文件（不自动更新）。
 
 Claude Code 和其他 agent 安装相同的四个 skills，包含引用文档、快照脚本及 CLI 检查脚本；运行时不依赖 npx 缓存。
 
@@ -86,7 +86,7 @@ Claude Code 和其他 agent 安装相同的四个 skills，包含引用文档、
 - 需要 Node.js 20+、npm，以及访问 npm 的网络。Codex marketplace 和从 GitHub 运行安装器还需要 Git 和 GitHub 访问。
 - 在任一安装命令后加 `--dry-run`，只检查并预览，不安装 CLI、不写入 skills 或 marketplace。`--help` 查看完整选项。
 - 安装器不发起登录。远程操作需要有效账号和项目权限，需要时另行运行 `ojo auth login`。
-- 重复运行相同命令会刷新插件或更新本安装器管理的 skills。独立 skills 发生同名冲突或存在本地改动时会停止；先保留改动、移走冲突目录或选择其他 `--skills-dir` 后重试。其他 skills 不受影响。
+- 重复运行相同命令会检查并将过旧或预发布的全局 CLI 升级到最新 `2.x` 正式版，同时刷新插件或更新本安装器管理的 skills。独立 skills 发生同名冲突或存在本地改动时会停止；先保留改动、移走冲突目录或选择其他 `--skills-dir` 后重试。其他 skills 不受影响。
 - 若 npm 全局安装目录不在 `PATH`，安装器会停止。用 `npm prefix -g` 检查，将 macOS/Linux 的 `<prefix>/bin` 或 Windows 的 `<prefix>` 加入 `PATH` 后重试。
 - `OJO_CLI_BIN` 可选择自定义 CLI；无效时需先修复或取消。Windows 仅支持官方 npm shim、JavaScript 入口或原生可执行文件，不支持任意批处理包装脚本。
 

@@ -62,7 +62,7 @@ Run:
 npx -y github:irise-studio/ojo-plugin#main install --agent codex
 ```
 
-The installer checks Node/Codex and preserves a CLI that passes the version and command checks. Only a missing CLI triggers `npm install --global @touchine-ai/ojo@latest`. It then registers or refreshes this repository's marketplace, runs `codex plugin add ojo@irise-studio`, and reads back installed/enabled state. Rerunning refreshes the same source and verifies again.
+The installer checks Node/Codex, installs `@touchine-ai/ojo@latest` when missing, and updates an outdated or prerelease (`beta`/`next`) global `2.x` CLI to the latest `2.x` stable release on reinstall while preserving up-to-date or newer compatible `2.x` stable releases. It then registers or refreshes this repository's marketplace, runs `codex plugin add ojo@irise-studio`, and reads back installed/enabled state. Rerunning refreshes the same source and verifies again.
 
 Append `--dry-run` to check prerequisites and preview commands without running npm installs or marketplace writes. Login is separate. Start a new Codex task after installation; run `ojo auth login` when remote project access needs authentication.
 
