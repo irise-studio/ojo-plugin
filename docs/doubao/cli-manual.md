@@ -1,7 +1,7 @@
 # OJO CLI 使用说明（豆包工作 Plugin 接入文档）
 
 > 适用包名：`@touchine-ai/ojo`  
-> 当前 npm 正式版：`2.0.6`（`ojo auth status` 与浏览器拉起失败降级容错将在 `2.0.7` / [PR #84](https://github.com/irise-studio/irise-extension/pull/84) 合入发版后可用）  
+> 当前 npm 正式版：`2.0.7`（已包含 `ojo auth status` 与浏览器拉起失败降级容错，见 [PR #84](https://github.com/irise-studio/irise-extension/pull/84) / [PR #85](https://github.com/irise-studio/irise-extension/pull/85)）  
 > 源码仓库：`https://github.com/irise-studio/irise-extension`（目录 `apps/cli`）  
 > 插件仓库：`https://github.com/irise-studio/ojo-plugin`  
 > 签名与完整性核查：[cli-signature-evidence.md](cli-signature-evidence.md)（纯 JavaScript npm 包，`原生签名不适用`）
@@ -154,6 +154,6 @@ CLI 运行时**不会**从任何第三方地址或 GitHub Releases 下载原生�
 ## 七、豆包工作插件适配与已知约束
 
 - **配置文件**：插件包内 `com.doubao/cli.json` 使用 `npm install -g @touchine-ai/ojo@latest --registry=https://registry.npmjs.org` 安装。
-- **状态匹配**：待 `@touchine-ai/ojo@2.0.7` 发布至 npm 后，`com.doubao/cli.json` 将从临时探测命令 `ojo project list --page-size 1 --json` 切换为 `ojo auth status --json`（`statusMatchRegex: "\"logged_in\"\\s*:\\s*true"`）。
+- **状态匹配**：`com.doubao/cli.json` 使用 `ojo auth status --json`（`statusMatchRegex: "\"logged_in\"\\s*:\\s*true"`）无副作用校验登录态（`2.0.5`–`2.0.6` 旧版本兼容逻辑详见第三章）。
 - **多端边界**：Web / 移动端等无本地 Node.js 执行或无法完成 `127.0.0.1` 回调的环境须在提审前结合分端实测结果决定最终展示范围。
 - **离线能力**：本地项目转换预检、符合 OJO 契约的原型校验/构建以及 `node scripts/build-local-snapshots.mjs` 快照生成可离线运行。

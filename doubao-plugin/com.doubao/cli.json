@@ -11,7 +11,7 @@
           "ojo --version"
         ]
       },
-      "statusMatchRegex": "\"projects\"\\s*:",
+      "statusMatchRegex": "\"logged_in\"\\s*:\\s*true",
       "auth": {
         "default": [
           "ojo auth login"
@@ -24,7 +24,7 @@
       },
       "status": {
         "default": [
-          "ojo project list --page-size 1 --json"
+          "ojo auth status --json"
         ]
       },
       "help": {

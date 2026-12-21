@@ -70,13 +70,13 @@ metadata:
 | 校验/构建/发布原型 | \`ojo prototype validate <workspacePath> --json\` / \`ojo prototype build <workspacePath> --json\` / \`ojo prototype publish <workspacePath> --project-id <projectId> --json\` | 校验、构建与发布前须核对工程自身脚本与门禁 |
 | 发起/查询/读取远端对话 | \`ojo chat --project-id <projectId> --message "<msg>" --json\` / \`ojo query --project-id <projectId> --json\` / \`ojo chat history --project-id <projectId> --json\` | 注意 \`ojo chat history\` 的所有参数必须写在 \`history\` 之后；仅在用户明确要求新建会话项目时才省略 \`--project-id\` |
 | 获取原型预览图 | \`ojo screen --project-id <projectId> --json\` | 需已登录且项目具备可截图结果 |
-| 账号授权与退出 | \`ojo auth login\` / \`ojo auth logout\` | 由豆包连接器授权流程或终端浏览器流程完成 |
+| 账号授权与退出 | \`ojo auth login\` / \`ojo auth status --json\` / \`ojo auth logout\` | 由豆包连接器授权流程或终端浏览器流程完成 |
 
 ## 标准输出、标准错误与退出码
 
 - **退出码 \`0\`**：命令执行成功。带 \`--json\` 时，\`stdout\` 输出单行合法 JSON；不带 \`--json\` 时输出人类可读文本或表格。
 - **退出码非 \`0\`（通常为 \`1\`）**：命令执行失败。\`stderr\` 输出 JSON 错误信封（包含 \`error.code\`、\`error.message\`、\`error.source\` 等字段）；部分参数错误由 CLI 框架直接向 \`stderr\` 打印 \`error: ...\` 文本。
-- **鉴权状态判定**：使用 \`ojo project list --page-size 1 --json\` 检查当前会话；已登录时退出码为 \`0\` 且 \`stdout\` 包含 \`"projects":\`，未登录时退出码为 \`1\` 且 \`stderr\` 返回 \`AUTH_REQUIRED\`。
+- **鉴权状态判定**：使用 \`ojo auth status --json\` 检查当前会话；已登录时退出码为 \`0\` 且 \`stdout\` 包含 \`"logged_in":true\`，未登录或会话过期时退出码为 \`0\` 且 \`stdout\` 返回 \`"logged_in":false\`（含 \`reason: "no_credentials"\` 或 \`"session_expired"\`）；网络或服务端检查异常时退出码为 \`1\`。
 
 ## 异常处理边界
 
@@ -328,7 +328,7 @@ export function buildDoubaoPlugin(options = {}) {
           versionCheck: {
             default: ["ojo --version"],
           },
-          statusMatchRegex: "\"projects\"\\s*:",
+          statusMatchRegex: "\"logged_in\"\\s*:\\s*true",
           auth: {
             default: ["ojo auth login"],
           },
@@ -336,7 +336,7 @@ export function buildDoubaoPlugin(options = {}) {
             default: ["ojo auth logout"],
           },
           status: {
-            default: ["ojo project list --page-size 1 --json"],
+            default: ["ojo auth status --json"],
           },
           help: {
             default: ["ojo --help"],
