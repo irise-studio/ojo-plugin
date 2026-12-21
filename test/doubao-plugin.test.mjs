@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
@@ -268,4 +268,21 @@ test("signature audit verdict and rendered report stay consistent across NOT_APP
   const binDlReport = renderFixture(cleanScan, binDlScan);
   assert.match(binDlReport, /tool\.exe/);
   assert.doesNotMatch(binDlReport, /\|\s*\*\*原生签名不适用\*\*\s*\|/);
+});
+
+test("audit-cli-signature executes when invoked through a symlink", (t) => {
+  withTempDir((tmp) => {
+    const linkPath = join(tmp, "audit-cli-signature-link.mjs");
+    try {
+      symlinkSync(join(REPO_ROOT, "scripts", "audit-cli-signature.mjs"), linkPath);
+    } catch (err) {
+      if (err && (err.code === "EPERM" || err.code === "EACCES")) {
+        t.skip("symlink creation not permitted in this environment");
+        return;
+      }
+      throw err;
+    }
+    const output = execFileSync(process.execPath, [linkPath, "--help"], { encoding: "utf8" });
+    assert.match(output, /Usage: node scripts\/audit-cli-signature\.mjs/);
+  });
 });
