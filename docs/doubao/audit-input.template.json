@@ -1,0 +1,27 @@
+{
+  "category_id": "product_development",
+  "modules": [
+    {
+      "module_id": "<请替换为 dbx upload 返回的 CLI module_id>",
+      "cli": {
+        "instruction_document_url": "https://github.com/irise-studio/ojo-plugin/blob/main/docs/doubao/cli-manual.md"
+      }
+    },
+    {
+      "module_id": "<请替换为 dbx upload 返回的 Skill module_id>",
+      "skill": {
+        "evaluation_report_url": "https://example.com/replace-with-public-feishu-self-test-report-url",
+        "example_prompts": [
+          "查看我账号下的 OJO 项目列表，并返回最近更新的 10 个项目 ID 与名称。",
+          "使用 OJO 对本地目录 ./my-web-app 做只读兼容性预检，判断是否支持转换为可编辑原型，暂不要上传。",
+          "将我的 OJO 项目 <projectId> 的 workspace 同步到本地 ./ojo-workspaces 目录，只读下载不修改远端内容。",
+          "检查本地 OJO 原型目录 ./ojo-prototype 的 manifest、TypeScript 与 Rspack 构建是否通过校验。",
+          "为已构建的本地 OJO 原型生成并校验页面状态快照 blueprint.json。",
+          "查询 OJO 项目 <projectId> 当前绑定的 Team，并列出账号下所有可用 Team。",
+          "查看 OJO 项目 <projectId> 最近一轮运行状态和最近 20 条对话历史。",
+          "在获得我确认前，先列出将本地原型发布到 OJO 项目 <projectId> 需要执行的步骤与前置检查。"
+        ]
+      }
+    }
+  ]
+}

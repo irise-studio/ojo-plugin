@@ -1,0 +1,37 @@
+{
+  "connectors": {
+    "ojo": {
+      "install": {
+        "default": [
+          "npm install -g @touchine-ai/ojo@latest --registry=https://registry.npmjs.org"
+        ]
+      },
+      "versionCheck": {
+        "default": [
+          "ojo --version"
+        ]
+      },
+      "statusMatchRegex": "\"projects\"\\s*:",
+      "auth": {
+        "default": [
+          "ojo auth login"
+        ]
+      },
+      "unAuth": {
+        "default": [
+          "ojo auth logout"
+        ]
+      },
+      "status": {
+        "default": [
+          "ojo project list --page-size 1 --json"
+        ]
+      },
+      "help": {
+        "default": [
+          "ojo --help"
+        ]
+      }
+    }
+  }
+}
