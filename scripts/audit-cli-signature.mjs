@@ -185,7 +185,7 @@ function isNativeFileDescription(fileDesc) {
   );
 }
 
-function classifyPackageFiles(packageDir) {
+export function classifyPackageFiles(packageDir) {
   const files = walkFiles(packageDir);
   let totalBytes = 0;
   const extCounts = new Map();
@@ -195,6 +195,7 @@ function classifyPackageFiles(packageDir) {
   const installHooks = [];
   const prepareHooks = [];
   const zipFiles = [];
+  const fileErrors = [];
 
   for (const f of files) {
     totalBytes += f.size;
@@ -253,12 +254,28 @@ function classifyPackageFiles(packageDir) {
         );
         const entries = JSON.parse(listing);
         const nativeInZip = entries.filter((name) => NATIVE_EXT_RE.test(name) || SO_VERSION_RE.test(name));
-        zipFiles.push({ rel, size: f.size, entryCount: entries.length, nativeInZip, exts: [...new Set(entries.map((n) => extname(n).toLowerCase() || "(no ext)"))].sort() });
+        zipFiles.push({
+          rel,
+          size: f.size,
+          status: "checked",
+          entryCount: entries.length,
+          nativeInZip,
+          exts: [...new Set(entries.map((n) => extname(n).toLowerCase() || "(no ext)"))].sort(),
+          error: null,
+        });
         for (const name of nativeInZip) {
           nativeFindings.push({ rel: `${rel}!/${name}`, size: 0, magic: "zip-native-ext", hasNativeExt: true, fileDesc: "native extension inside zip archive" });
         }
       } catch (err) {
-        zipFiles.push({ rel, size: f.size, entryCount: -1, nativeInZip: [], exts: [`inspect-error: ${err.message}`] });
+        zipFiles.push({
+          rel,
+          size: f.size,
+          status: "error",
+          entryCount: null,
+          nativeInZip: [],
+          exts: [],
+          error: err instanceof Error ? err.message : String(err),
+        });
       }
     }
 
@@ -273,6 +290,9 @@ function classifyPackageFiles(packageDir) {
     if (!shouldInspectWithFile) continue;
 
     const fileDesc = runFileCommand(f.path);
+    if (fileDesc.startsWith("file-error:")) {
+      fileErrors.push({ rel, error: fileDesc });
+    }
     const firstLine = header.toString("utf8").split(/\r?\n/)[0].trim();
 
     if (isWasm) {
@@ -309,12 +329,24 @@ function classifyPackageFiles(packageDir) {
     installHooks,
     prepareHooks,
     zipFiles,
+    zipErrors: zipFiles.filter((z) => z.status === "error"),
+    fileErrors,
   };
 }
 
-function scanRuntimeDownloads(distIndexPath) {
+export function scanRuntimeDownloads(distIndexPath) {
   if (!existsSync(distIndexPath)) {
-    return { exists: false, urls: [], binaryDownloadMatches: [], ojoOrigins: [], npmUrls: [], thirdPartyUrls: [] };
+    return {
+      exists: false,
+      distBytes: 0,
+      distSha256: null,
+      totalUniqueUrls: 0,
+      ojoUrls: [],
+      npmUrls: [],
+      binaryDownloadMatches: [],
+      otherOrigins: [],
+      patternHits: [],
+    };
   }
   const text = readFileSync(distIndexPath, "utf8");
   const rawUrls = text.match(URL_RE) || [];
@@ -403,7 +435,89 @@ function escapeCell(value) {
   return String(value ?? "").replaceAll("|", "\\|").replace(/\r?\n/g, " ");
 }
 
-function renderReport({
+export function evaluateAuditVerdict({ scan, downloadScan, version = "unknown" }) {
+  const nativeFindings = scan.nativeFindings ?? [];
+  const zipFiles = scan.zipFiles ?? [];
+  const zipErrors = scan.zipErrors ?? zipFiles.filter((z) => z.status === "error");
+  const fileErrors = scan.fileErrors ?? [];
+  const binaryDownloadMatches = downloadScan.binaryDownloadMatches ?? [];
+  const patternHits = downloadScan.patternHits ?? [];
+  const installHooks = scan.installHooks ?? [];
+  const wasmFiles = scan.wasmFiles ?? [];
+
+  if (nativeFindings.length > 0) {
+    const sampleNames = nativeFindings.slice(0, 5).map((n) => `\`${escapeCell(n.rel)}\``).join("、");
+    return {
+      code: "FAIL",
+      label: "FAIL（发现原生文件，需补充平台原生验签）",
+      platformConclusion: "FAIL",
+      platformEvidence: `检出 ${nativeFindings.length} 个原生文件/原生扩展候选（${sampleNames}）；不可标注「原生签名不适用」，须按目标 OS/架构完成原生代码签名验证`,
+      summaryBullets: [
+        `在 \`${PACKAGE_NAME}@${version}\` 中检出 **${nativeFindings.length} 个**原生可执行文件或原生依赖候选：${sampleNames}。`,
+        "按照接入指南 4.6，npm registry 签名与包哈希不能替代原生代码签名；请先补充平台原生验签（macOS `codesign`、Windows Authenticode、Linux 可信公钥清单）后再提审。",
+        zipErrors.length > 0
+          ? `另有 ${zipErrors.length} 个内置 \`.zip\` 归档未完成核查，须一并补齐。`
+          : `共核查 ${zipFiles.length} 个内置 \`.zip\` 归档、${fileErrors.length} 项 \`file -b\` 异常。`,
+        `运行时入口 \`dist/index.js\` 核查：二进制下载 URL ${binaryDownloadMatches.length} 条，可疑下载/加载特征 ${patternHits.length} 类。`,
+      ],
+      nativeCount: nativeFindings.length,
+      zipErrors,
+      fileErrors,
+    };
+  }
+
+  const blockers = [];
+  if (zipErrors.length > 0) {
+    blockers.push(`${zipErrors.length} 个内置 .zip 归档核查未完成（${zipErrors.map((z) => `\`${escapeCell(z.rel)}\``).join("、")}）`);
+  }
+  if (fileErrors.length > 0) {
+    blockers.push(`${fileErrors.length} 个文件无法完成 \`file -b\` 类型判定`);
+  }
+  if (!downloadScan.exists) {
+    blockers.push("缺少运行时入口 `dist/index.js`，无法完成运行时下载核查");
+  }
+  if (binaryDownloadMatches.length > 0) {
+    blockers.push(`检出 ${binaryDownloadMatches.length} 条疑似二进制下载 URL（${binaryDownloadMatches.slice(0, 5).map((u) => `\`${escapeCell(u)}\``).join("、")}）`);
+  }
+  if (patternHits.length > 0) {
+    blockers.push(`检出 ${patternHits.length} 类运行时下载或原生加载特征（${patternHits.map((p) => `\`${escapeCell(p.label)}\``).join("、")}）`);
+  }
+
+  if (blockers.length > 0) {
+    return {
+      code: "BLOCKED",
+      label: "BLOCKED（核查未完成或存在待复核项，暂不可出具「原生签名不适用」）",
+      platformConclusion: "BLOCKED",
+      platformEvidence: `待复核/阻塞项：${blockers.join("；")}`,
+      summaryBullets: [
+        `本次核查存在 ${blockers.length} 项未完成或待人工复核的阻塞项，暂**不可**标注「原生签名不适用」。`,
+        ...blockers.map((b) => `阻塞项：${b}。`),
+        "请在补齐环境依赖（如 `python3`、`file`）或人工确认下载链接/加载行为无原生二进制后重新运行 `node scripts/audit-cli-signature.mjs`。",
+      ],
+      nativeCount: 0,
+      zipErrors,
+      fileErrors,
+    };
+  }
+
+  return {
+    code: "NOT_APPLICABLE",
+    label: "原生签名不适用",
+    platformConclusion: "原生签名不适用",
+    platformEvidence: `纯 JavaScript npm 包（含 ${wasmFiles.length} 个 \`sql.js\` Wasm 与文本辅助脚本，0 个 Mach-O / ELF / PE32 原生二进制，${installHooks.length} 条安装期钩子，${zipFiles.length} 个已核查 \`.zip\` 归档）；详见下文文件、依赖与运行时下载核查证据`,
+    summaryBullets: [
+      `\`${PACKAGE_NAME}@${version}\` 由 TypeScript 编译为单个 ESM 入口 \`dist/index.js\`（由 Node.js >= 20 直接解释执行），检出 **0 个**原生可执行文件（Mach-O / ELF / PE32）或原生插件（\`.node\` / \`.dylib\` / \`.so\` / \`.dll\`）。`,
+      `全量安装目录（${scan.fileCount} 个文件，含 ${zipFiles.length} 个已展开核查的 \`.zip\` 归档）除 JavaScript / JSON / Markdown / CSS / sourcemap 等文本资产外，仅含 ${wasmFiles.length} 个 \`sql.js\` WebAssembly 字节码文件及 POSIX shell 脚本（\`open/xdg-open\`，用于打开系统默认浏览器）；检出安装期钩子 ${installHooks.length} 条。`,
+      `\`dist/index.js\` 运行时未检出任何二进制下载 URL 或 \`process.dlopen\` / \`curl -L\` / \`wget\` 特征，仅包含 OJO 业务域名与 npm 版本检查地址。`,
+      "若提审包切换为 `@touchine-ai/ojo@2.0.7` 或更高版本，请在安装目标版本后重新执行 `node scripts/audit-cli-signature.mjs` 更新本报告。",
+    ],
+    nativeCount: 0,
+    zipErrors,
+    fileErrors,
+  };
+}
+
+export function renderReport({
   auditedAt,
   pkgDir,
   pkg,
@@ -416,8 +530,8 @@ function renderReport({
 }) {
   const version = pkg.version || "unknown";
   const latestVersion = npmLatest.ok ? npmLatest.data.version : "查询失败";
-  const hasNative = scan.nativeFindings.length > 0;
-  const conclusion = hasNative ? "FAIL（发现原生文件，需补充平台原生验签）" : "原生签名不适用";
+  const verdict = evaluateAuditVerdict({ scan, downloadScan, version });
+  const conclusion = verdict.label;
 
   const platforms = [
     "macOS ARM64 (darwin-arm64)",
@@ -430,7 +544,7 @@ function renderReport({
   const signatureRows = platforms
     .map(
       (platform) =>
-        `| \`ojo\` / \`${PACKAGE_NAME}@${version}\` / ${platform} | **${conclusion}** | 纯 JavaScript npm 包（含 4 个 \`sql.js\` Wasm 与 POSIX shell 辅助脚本，0 个 Mach-O / ELF / PE32 原生二进制）；详见下文文件、依赖与运行时下载核查证据 |`
+        `| \`ojo\` / \`${PACKAGE_NAME}@${version}\` / ${platform} | **${verdict.platformConclusion}** | ${verdict.platformEvidence} |`
     )
     .join("\n");
 
@@ -456,10 +570,12 @@ function renderReport({
 
   const zipRows = scan.zipFiles.length
     ? scan.zipFiles
-        .map(
-          (z) =>
-            `| \`${z.rel}\` | ${formatBytes(z.size)} | ${z.entryCount} | ${z.exts.map((e) => `\`${e}\``).join("、")} | ${z.nativeInZip.length} |`
-        )
+        .map((z) => {
+          if (z.status === "error") {
+            return `| \`${z.rel}\` | ${formatBytes(z.size)} | 核查未完成 | — | 核查未完成（\`${escapeCell(z.error || "unknown error")}\`） |`;
+          }
+          return `| \`${z.rel}\` | ${formatBytes(z.size)} | ${z.entryCount} | ${z.exts.map((e) => `\`${e}\``).join("、")} | ${z.nativeInZip.length} |`;
+        })
         .join("\n")
     : "| （无） | — | 0 | — | 0 |";
 
@@ -639,10 +755,7 @@ ${otherOriginRows}
 
 ## 六、结论与复核说明
 
-1. \`${PACKAGE_NAME}@${version}\` 由 TypeScript 编译为单个 ESM 入口 \`dist/index.js\`（由 Node.js >= 20 直接解释执行），无原生可执行文件（Mach-O / ELF / PE32）或原生插件（\`.node\` / \`.dylib\` / \`.so\` / \`.dll\`）。
-2. 全量安装目录中除 JavaScript / JSON / Markdown / CSS / sourcemap 等文本资产外，仅含 4 个 \`sql.js\` WebAssembly 字节码文件及 POSIX shell 脚本（\`open/xdg-open\`，用于打开系统默认浏览器）。
-3. \`dist/index.js\` 运行时仅访问 \`https://ojo.art\`（认证与 \`server.v1\` API）及 \`https://registry.npmjs.org/@touchine-ai/ojo/latest\`（仅版本检查提示，不自动下载二进制）。
-4. 若提审包切换为 \`@touchine-ai/ojo@2.0.7\` 或更高版本，请在安装目标版本后重新执行 \`node scripts/audit-cli-signature.mjs\` 更新本报告。
+${verdict.summaryBullets.map((line, i) => `${i + 1}. ${line}`).join("\n")}
 `;
 }
 
@@ -674,6 +787,7 @@ function main() {
   const npmLatest = queryNpmMeta(`${PACKAGE_NAME}@latest`);
   const scan = classifyPackageFiles(pkgDir);
   const downloadScan = scanRuntimeDownloads(join(pkgDir, "dist", "index.js"));
+  const verdict = evaluateAuditVerdict({ scan, downloadScan, version });
   const auditedAt = formatTimestamp();
 
   const report = renderReport({
@@ -697,17 +811,28 @@ function main() {
   console.log(`Wasm files found: ${scan.wasmFiles.length}`);
   console.log(`Install-time hooks found (preinstall/install/postinstall): ${scan.installHooks.length}`);
   console.log(`Prepare hooks found (publish-only, skipped on npm install): ${scan.prepareHooks.length}`);
-  console.log(`Zip archives inspected: ${scan.zipFiles.length}`);
+  console.log(`Zip archives inspected: ${scan.zipFiles.length} (errors: ${scan.zipErrors.length})`);
+  console.log(`File classification errors: ${scan.fileErrors.length}`);
   console.log(`Binary download URLs found: ${downloadScan.binaryDownloadMatches.length}`);
+  console.log(`Verdict: ${verdict.code}`);
   console.log(`Wrote evidence report: ${outPath}`);
 
-  if (scan.nativeFindings.length > 0) {
-    console.error("ERROR: Unexpected native binaries detected; native signing verification required.");
+  if (verdict.code !== "NOT_APPLICABLE") {
+    console.error(`ERROR: Signature audit verdict is ${verdict.code}: ${verdict.label}`);
     for (const n of scan.nativeFindings) {
-      console.error(`  - ${n.rel}: ${n.fileDesc}`);
+      console.error(`  - native: ${n.rel}: ${n.fileDesc}`);
+    }
+    for (const z of scan.zipErrors) {
+      console.error(`  - zip-error: ${z.rel}: ${z.error}`);
+    }
+    for (const fe of scan.fileErrors) {
+      console.error(`  - file-error: ${fe.rel}: ${fe.error}`);
     }
     process.exitCode = 1;
   }
 }
 
-main();
+const isMainModule = Boolean(process.argv[1]) && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMainModule) {
+  main();
+}

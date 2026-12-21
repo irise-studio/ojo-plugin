@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -183,7 +184,7 @@ function transformSkillMarkdown(relativePath, content) {
   return updated;
 }
 
-function copyFilteredTree(srcDir, destDir, rootSubSkillPrefix) {
+function copyFilteredTree(codexPluginRoot, srcDir, destDir, rootSubSkillPrefix) {
   ensureDir(destDir);
   for (const entry of readdirSync(srcDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
     if (entry.name === ".DS_Store" || entry.name === "agents" || (rootSubSkillPrefix === "generate-irise-snapshots" && entry.name === "scripts")) {
@@ -192,12 +193,13 @@ function copyFilteredTree(srcDir, destDir, rootSubSkillPrefix) {
     const srcPath = join(srcDir, entry.name);
     const destPath = join(destDir, entry.name);
     if (entry.isDirectory()) {
-      copyFilteredTree(srcPath, destPath, rootSubSkillPrefix);
+      copyFilteredTree(codexPluginRoot, srcPath, destPath, rootSubSkillPrefix);
     } else if (entry.isFile()) {
-      const rel = relative(join(CODEX_PLUGIN_ROOT, "skills"), srcPath).split("\\").join("/");
+      const rel = relative(codexPluginRoot, srcPath).split("\\").join("/");
+      const skillRel = rel.replace(/^skills\//, "");
       if (entry.name.endsWith(".md")) {
         const raw = readFileSync(srcPath, "utf8");
-        writeFileSync(destPath, transformSkillMarkdown(rel, raw), "utf8");
+        writeFileSync(destPath, transformSkillMarkdown(skillRel, raw), "utf8");
       } else {
         cpSync(srcPath, destPath);
       }
@@ -219,7 +221,7 @@ import os, sys, zipfile
 
 src_root = os.path.abspath(sys.argv[1])
 out_zip = os.path.abspath(sys.argv[2])
-excluded_top = {"project.json", ".dbx", ".agents", ".git", "node_modules"}
+excluded_top = {"project.json", ".dbx", ".agents", ".git", "node_modules", ".gitignore"}
 excluded_names = {".DS_Store", "__MACOSX"}
 
 with zipfile.ZipFile(out_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
@@ -243,151 +245,176 @@ with zipfile.ZipFile(out_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslev
   execFileSync("python3", ["-c", pyScript, sourceRoot, outputZip], { stdio: "pipe" });
 }
 
-function main() {
-  // Preserve .dbx state and platform bindings in project.json if already initialized/uploaded.
-  const preservedDbx = existsSync(join(DOUBAO_PLUGIN_ROOT, ".dbx"))
-    ? readFileSyncSafeDir(join(DOUBAO_PLUGIN_ROOT, ".dbx"))
-    : null;
-  let preservedProjectJson = {};
-  const projectJsonPath = join(DOUBAO_PLUGIN_ROOT, "project.json");
-  if (existsSync(projectJsonPath)) {
-    try {
-      const parsed = JSON.parse(readFileSync(projectJsonPath, "utf8"));
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        preservedProjectJson = parsed;
-      }
-    } catch {
-      // Fall back to default project.json fields if unreadable
-    }
+function readJsonIfExists(filePath) {
+  if (!existsSync(filePath)) return {};
+  try {
+    const parsed = JSON.parse(readFileSync(filePath, "utf8"));
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
   }
+}
 
-  rmSync(DOUBAO_PLUGIN_ROOT, { recursive: true, force: true });
-  ensureDir(DOUBAO_PLUGIN_ROOT);
+function nonEmptyTrimmed(value) {
+  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
 
-  // 1. dbx project binding config (excluded from Plugin ZIP and dbx upload packs)
-  writeJson(join(DOUBAO_PLUGIN_ROOT, "project.json"), {
-    ...preservedProjectJson,
-    publicationType: "PUBLIC",
-    resourceType: "plugin",
-  });
+export function buildDoubaoPlugin(options = {}) {
+  const codexPluginRoot = options.codexPluginRoot ?? CODEX_PLUGIN_ROOT;
+  const doubaoPluginRoot = options.doubaoPluginRoot ?? DOUBAO_PLUGIN_ROOT;
+  const zipPath = options.zipPath ?? ZIP_PATH;
+  const resizeIcon = options.resizeIcon ?? resizeIconTo512;
+  const buildZip = options.buildZip ?? buildZipArchive;
 
-  // 2. Root plugin.json
-  writeJson(join(DOUBAO_PLUGIN_ROOT, "plugin.json"), {
-    $schema: "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-    name: "ojo",
-    description: "连接 OJO 服务进行项目同步、本地网站转换、原型构建校验、页面状态快照生成与远端设计优化协作。",
-    extensions: {
-      "com.doubao": {
-        displayName: {
-          zh: "OJO 设计原型",
-        },
-        displayDescription: {
-          zh: "将本地网站与应用转换为可编辑的 OJO 原型，同步项目工作区，校验构建与状态快照，并向 OJO 发起设计优化协作。",
-        },
-        icon: "./com.doubao/assets/plugin-icon.png",
-        chatIcon: "./com.doubao/assets/plugin-chat-icon.png",
-        privacyPolicyUrl: "https://ojo.art/privacy-policy/",
-        isMinorIncluded: "false",
-      },
-    },
-  });
+  // Read existing bindings without touching doubaoPluginRoot or .dbx/.
+  const existingProject = readJsonIfExists(join(doubaoPluginRoot, "project.json"));
+  const existingPlugin = readJsonIfExists(join(doubaoPluginRoot, "plugin.json"));
 
-  // 3. CLI connector config
-  writeJson(join(DOUBAO_PLUGIN_ROOT, "com.doubao", "cli.json"), {
-    connectors: {
-      ojo: {
-        install: {
-          default: [
-            "npm install -g @touchine-ai/ojo@latest --registry=https://registry.npmjs.org",
-          ],
-        },
-        versionCheck: {
-          default: ["ojo --version"],
-        },
-        statusMatchRegex: "\"projects\"\\s*:",
-        auth: {
-          default: ["ojo auth login"],
-        },
-        unAuth: {
-          default: ["ojo auth logout"],
-        },
-        status: {
-          default: ["ojo project list --page-size 1 --json"],
-        },
-        help: {
-          default: ["ojo --help"],
-        },
-      },
-    },
-  });
-
-  // 4. 512x512 PNG icons
-  const sourceIcon = join(CODEX_PLUGIN_ROOT, "assets", "ojo-black.png");
-  resizeIconTo512(sourceIcon, join(DOUBAO_PLUGIN_ROOT, "com.doubao", "assets", "plugin-icon.png"));
-  resizeIconTo512(sourceIcon, join(DOUBAO_PLUGIN_ROOT, "com.doubao", "assets", "plugin-chat-icon.png"));
-
-  // 5. Single top-level Skill: skills/ojo/
-  const skillRoot = join(DOUBAO_PLUGIN_ROOT, "skills", "ojo");
-  ensureDir(skillRoot);
-  writeFileSync(join(skillRoot, "SKILL.md"), ENTRY_SKILL_MD, "utf8");
-  resizeIconTo512(sourceIcon, join(skillRoot, "assets", "icon.png"));
-  ensureDir(join(skillRoot, "references"));
-  writeFileSync(join(skillRoot, "references", "activation-map.yaml"), ACTIVATION_MAP_YAML, "utf8");
-
-  // 6. Bundled scripts inside skills/ojo/scripts/
-  const scriptsDest = join(skillRoot, "scripts");
-  ensureDir(scriptsDest);
-  for (const helper of ["check-ojo-cli.mjs", "cli-contract.mjs", "run-cli.mjs"]) {
-    cpSync(join(CODEX_PLUGIN_ROOT, "scripts", helper), join(scriptsDest, helper));
-  }
-  cpSync(
-    join(CODEX_PLUGIN_ROOT, "skills", "generate-irise-snapshots", "scripts", "build-local-snapshots.mjs"),
-    join(scriptsDest, "build-local-snapshots.mjs")
-  );
-
-  // 7. Sub-skills copied into skills/ojo/references/
-  for (const subSkill of SUB_SKILLS) {
-    copyFilteredTree(
-      join(CODEX_PLUGIN_ROOT, "skills", subSkill),
-      join(skillRoot, "references", subSkill),
-      subSkill
+  const existingManifestId = nonEmptyTrimmed(existingPlugin.id);
+  const existingResourceId = nonEmptyTrimmed(existingProject.resourceId);
+  if (existingManifestId && existingResourceId && existingManifestId !== existingResourceId) {
+    throw new Error(
+      `Bound plugin ID mismatch: plugin.json id (${existingManifestId}) !== project.json resourceId (${existingResourceId})`
     );
   }
+  const boundId = existingManifestId ?? existingResourceId;
 
-  // 8. Package clean Doubao Plugin ZIP
-  buildZipArchive(DOUBAO_PLUGIN_ROOT, ZIP_PATH);
+  const stageParent = mkdtempSync(join(tmpdir(), "ojo-doubao-stage-"));
+  const stageDir = join(stageParent, "plugin");
+  const stageZip = join(stageParent, "ojo-doubao-plugin.zip");
 
-  if (preservedDbx) {
-    restoreDir(join(DOUBAO_PLUGIN_ROOT, ".dbx"), preservedDbx);
-  }
+  try {
+    ensureDir(stageDir);
 
-  console.log(`Built Doubao plugin directory: ${DOUBAO_PLUGIN_ROOT}`);
-  console.log(`Built Doubao plugin ZIP: ${ZIP_PATH}`);
-}
+    // 1. dbx project binding config (excluded from Plugin ZIP and dbx upload packs)
+    writeJson(join(stageDir, "project.json"), {
+      ...existingProject,
+      publicationType: "PUBLIC",
+      resourceType: "plugin",
+      ...(boundId ? { resourceId: boundId } : {}),
+    });
 
-function readFileSyncSafeDir(dirPath) {
-  const entries = new Map();
-  for (const entry of readdirSync(dirPath, { withFileTypes: true })) {
-    const full = join(dirPath, entry.name);
-    if (entry.isDirectory()) {
-      entries.set(entry.name, readFileSyncSafeDir(full));
-    } else if (entry.isFile()) {
-      entries.set(entry.name, readFileSync(full));
+    // 2. Root plugin.json
+    writeJson(join(stageDir, "plugin.json"), {
+      $schema: "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+      name: "ojo",
+      ...(boundId ? { id: boundId } : {}),
+      description: "连接 OJO 服务进行项目同步、本地网站转换、原型构建校验、页面状态快照生成与远端设计优化协作。",
+      extensions: {
+        "com.doubao": {
+          displayName: {
+            zh: "OJO 设计原型",
+          },
+          displayDescription: {
+            zh: "将本地网站与应用转换为可编辑的 OJO 原型，同步项目工作区，校验构建与状态快照，并向 OJO 发起设计优化协作。",
+          },
+          icon: "./com.doubao/assets/plugin-icon.png",
+          chatIcon: "./com.doubao/assets/plugin-chat-icon.png",
+          privacyPolicyUrl: "https://ojo.art/privacy-policy/",
+          isMinorIncluded: "false",
+        },
+      },
+    });
+
+    // 3. CLI connector config
+    writeJson(join(stageDir, "com.doubao", "cli.json"), {
+      connectors: {
+        ojo: {
+          install: {
+            default: [
+              "npm install -g @touchine-ai/ojo@latest --registry=https://registry.npmjs.org",
+            ],
+          },
+          versionCheck: {
+            default: ["ojo --version"],
+          },
+          statusMatchRegex: "\"projects\"\\s*:",
+          auth: {
+            default: ["ojo auth login"],
+          },
+          unAuth: {
+            default: ["ojo auth logout"],
+          },
+          status: {
+            default: ["ojo project list --page-size 1 --json"],
+          },
+          help: {
+            default: ["ojo --help"],
+          },
+        },
+      },
+    });
+
+    // 4. 512x512 PNG icons
+    const sourceIcon = join(codexPluginRoot, "assets", "ojo-black.png");
+    resizeIcon(sourceIcon, join(stageDir, "com.doubao", "assets", "plugin-icon.png"));
+    resizeIcon(sourceIcon, join(stageDir, "com.doubao", "assets", "plugin-chat-icon.png"));
+
+    // 5. Single top-level Skill: skills/ojo/
+    const skillRoot = join(stageDir, "skills", "ojo");
+    ensureDir(skillRoot);
+    writeFileSync(join(skillRoot, "SKILL.md"), ENTRY_SKILL_MD, "utf8");
+    resizeIcon(sourceIcon, join(skillRoot, "assets", "icon.png"));
+    ensureDir(join(skillRoot, "references"));
+    writeFileSync(join(skillRoot, "references", "activation-map.yaml"), ACTIVATION_MAP_YAML, "utf8");
+
+    // 6. Bundled scripts inside skills/ojo/scripts/
+    const scriptsDest = join(skillRoot, "scripts");
+    ensureDir(scriptsDest);
+    for (const helper of ["check-ojo-cli.mjs", "cli-contract.mjs", "run-cli.mjs"]) {
+      cpSync(join(codexPluginRoot, "scripts", helper), join(scriptsDest, helper));
     }
-  }
-  return entries;
-}
+    cpSync(
+      join(codexPluginRoot, "skills", "generate-irise-snapshots", "scripts", "build-local-snapshots.mjs"),
+      join(scriptsDest, "build-local-snapshots.mjs")
+    );
 
-function restoreDir(dirPath, entries) {
-  ensureDir(dirPath);
-  for (const [name, value] of entries) {
-    const full = join(dirPath, name);
-    if (value instanceof Map) {
-      restoreDir(full, value);
-    } else {
-      writeFileSync(full, value);
+    // 7. Sub-skills copied into skills/ojo/references/
+    for (const subSkill of SUB_SKILLS) {
+      copyFilteredTree(
+        codexPluginRoot,
+        join(codexPluginRoot, "skills", subSkill),
+        join(skillRoot, "references", subSkill),
+        subSkill
+      );
     }
+
+    // 8. Package clean Doubao Plugin ZIP inside staging dir before touching targets
+    buildZip(stageDir, stageZip);
+
+    // 9. Commit staged tree into doubaoPluginRoot while leaving .dbx/ and .gitignore untouched
+    ensureDir(doubaoPluginRoot);
+    ensureDir(dirname(zipPath));
+
+    for (const entry of readdirSync(doubaoPluginRoot, { withFileTypes: true })) {
+      if (entry.name === ".dbx" || entry.name === ".gitignore") continue;
+      rmSync(join(doubaoPluginRoot, entry.name), { recursive: true, force: true });
+    }
+    for (const entry of readdirSync(stageDir, { withFileTypes: true })) {
+      cpSync(join(stageDir, entry.name), join(doubaoPluginRoot, entry.name), { recursive: true });
+    }
+
+    // 10. Atomically replace output ZIP
+    const tempZipTarget = `${zipPath}.tmp-${process.pid}-${Date.now()}`;
+    copyFileSync(stageZip, tempZipTarget);
+    renameSync(tempZipTarget, zipPath);
+
+    return { doubaoPluginRoot, zipPath, boundId: boundId ?? null };
+  } finally {
+    rmSync(stageParent, { recursive: true, force: true });
   }
 }
 
-main();
+function main() {
+  const result = buildDoubaoPlugin();
+  console.log(`Built Doubao plugin directory: ${result.doubaoPluginRoot}`);
+  console.log(`Built Doubao plugin ZIP: ${result.zipPath}`);
+  if (result.boundId) {
+    console.log(`Preserved bound plugin ID: ${result.boundId}`);
+  }
+}
+
+const isMainModule = Boolean(process.argv[1]) && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMainModule) {
+  main();
+}
