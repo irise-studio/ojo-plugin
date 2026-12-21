@@ -327,8 +327,11 @@ export function validateDoubaoPlugin({ pluginRoot = DEFAULT_PLUGIN_ROOT, zipPath
     } else {
       try {
         const re = new RegExp(cfg.statusMatchRegex);
-        if (!re.test('{"projects":[{"project_id":"test"}]}')) {
+        if (!re.test('{"logged_in":true,"authenticated":true,"origin":"https://ojo.art"}')) {
           fail("cli.json statusMatchRegex failed positive sample match");
+        }
+        if (re.test('{"logged_in":false,"authenticated":false,"origin":"https://ojo.art","reason":"no_credentials"}')) {
+          fail("cli.json statusMatchRegex matched logged_in:false negative sample");
         }
         if (re.test("")) {
           fail("cli.json statusMatchRegex matched empty string");

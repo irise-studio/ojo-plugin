@@ -14,7 +14,7 @@
 | --- | --- |
 | 插件 / 提供方 | `OJO 设计原型`（包名 `ojo`） / Touchine AI（`irise-studio`） |
 | 意向类目 | `product_development`（产品研发） |
-| 受测版本 | Plugin 包体：`doubao-plugin`（`dist/ojo-doubao-plugin.zip`，`isMinorIncluded: "false"`，全平台可见）；CLI：当前实测 `@touchine-ai/ojo@2.0.5` / npm 最新 `2.0.6`（提审目标 `2.0.7` / [PR #84](https://github.com/irise-studio/irise-extension/pull/84)）；Skill：`ojo`（单入口 + 4 个子技能） |
+| 受测版本 | Plugin 包体：`doubao-plugin`（`dist/ojo-doubao-plugin.zip`，`isMinorIncluded: "false"`，全平台可见）；CLI：`@touchine-ai/ojo@2.0.7`（已合入并发布 npm，见 [PR #84](https://github.com/irise-studio/irise-extension/pull/84) / [PR #85](https://github.com/irise-studio/irise-extension/pull/85)）；Skill：`ojo`（单入口 + 4 个子技能） |
 | 测试安装方式 | `mise exec node@24 -- dbx preview --plugin`（最新 `PACKAGE_PARSE` 通过 logid / `package_id`：`<由 dbx preview / upload 生成>`） |
 | 测试日期与环境 | 2026-12-21 / 豆包工作 PC（待补全具体客户端版本号、模型档位及 Web/移动端实测记录） |
 | 拟上架范围 | 全平台可见（`plugin.json` 未限制 `pluginVisiblePlatforms`；提审前请结合 `T-07` 多端实测最终确认是否屏蔽 Web/移动端） |
@@ -149,11 +149,11 @@
 
 | 连接器 / CLI 版本 / 平台 | 结论 | 证据链接或附件 |
 | --- | --- | --- |
-| `ojo` / `@touchine-ai/ojo@2.0.5` / macOS ARM64 (darwin-arm64) | **原生签名不适用** | 纯 JS npm 包，0 原生二进制；见 `docs/doubao/cli-signature-evidence.md` |
-| `ojo` / `@touchine-ai/ojo@2.0.5` / macOS x86_64 (darwin-x64) | **原生签名不适用** | 纯 JS npm 包，0 原生二进制；见 `docs/doubao/cli-signature-evidence.md` |
-| `ojo` / `@touchine-ai/ojo@2.0.5` / Windows AMD64 (win32-x64) | **原生签名不适用** | 纯 JS npm 包，0 原生二进制；见 `docs/doubao/cli-signature-evidence.md` |
-| `ojo` / `@touchine-ai/ojo@2.0.5` / Linux AMD64 (linux-x64) | **原生签名不适用** | 纯 JS npm 包，0 原生二进制；见 `docs/doubao/cli-signature-evidence.md` |
-| `ojo` / `@touchine-ai/ojo@2.0.5` / Linux ARM64 (linux-arm64) | **原生签名不适用** | 纯 JS npm 包，0 原生二进制；见 `docs/doubao/cli-signature-evidence.md` |
+| `ojo` / `@touchine-ai/ojo@2.0.7` / macOS ARM64 (darwin-arm64) | **原生签名不适用** | 纯 JS npm 包，0 原生二进制；见 `docs/doubao/cli-signature-evidence.md` |
+| `ojo` / `@touchine-ai/ojo@2.0.7` / macOS x86_64 (darwin-x64) | **原生签名不适用** | 纯 JS npm 包，0 原生二进制；见 `docs/doubao/cli-signature-evidence.md` |
+| `ojo` / `@touchine-ai/ojo@2.0.7` / Windows AMD64 (win32-x64) | **原生签名不适用** | 纯 JS npm 包，0 原生二进制；见 `docs/doubao/cli-signature-evidence.md` |
+| `ojo` / `@touchine-ai/ojo@2.0.7` / Linux AMD64 (linux-x64) | **原生签名不适用** | 纯 JS npm 包，0 原生二进制；见 `docs/doubao/cli-signature-evidence.md` |
+| `ojo` / `@touchine-ai/ojo@2.0.7` / Linux ARM64 (linux-arm64) | **原生签名不适用** | 纯 JS npm 包，0 原生二进制；见 `docs/doubao/cli-signature-evidence.md` |
 
 ---
 

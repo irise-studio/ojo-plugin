@@ -1,7 +1,7 @@
 # OJO CLI 发布物签名与完整性核查证据（接入指南 4.6）
 
-> **核查时间**：2026-12-21 16:27  
-> **受测包**：`@touchine-ai/ojo@2.0.5`（npm 当前 `latest`：`2.0.6`）  
+> **核查时间**：2026-12-21 16:44  
+> **受测包**：`@touchine-ai/ojo@2.0.7`（npm 当前 `latest`：`2.0.7`）  
 > **本地安装路径**：`~/.local/share/mise/installs/node/20.20.2/lib/node_modules/@touchine-ai/ojo`（`which ojo` → `~/.local/share/mise/installs/node/20/bin/ojo`，`realpath` → `~/.local/share/mise/installs/node/20.20.2/lib/node_modules/@touchine-ai/ojo/dist/index.js`）  
 > **复现命令**：`node scripts/audit-cli-signature.mjs`  
 > **总评结论**：**原生签名不适用**
@@ -9,7 +9,7 @@
 > [!IMPORTANT]
 > 根据豆包开放平台接入指南 **4.6「CLI 发布物签名与完整性验证」**：npm registry 签名和包哈希**不能替代**原生可执行文件的代码签名。仅在包体、全部依赖及运行时下载链路中**确无原生可执行文件或原生动态依赖**时，方可在自测报告模板中标注「原生签名不适用」并附本文件作为核查证据。
 >
-> **升级提醒**：当前本机审计的是 `@touchine-ai/ojo@2.0.5`（PR #84 合入并发版 `2.0.7` 后，请升级全局 CLI 并重新运行 `node scripts/audit-cli-signature.mjs` 刷新本文件及 SHA-1 / SHA-512，再执行 `dbx upload` / `dbx audit` 正式提审）。
+> **升级提醒**：当前本机审计的是 `@touchine-ai/ojo@2.0.7`（PR #84 合入并发版 `2.0.7` 后，请升级全局 CLI 并重新运行 `node scripts/audit-cli-signature.mjs` 刷新本文件及 SHA-1 / SHA-512，再执行 `dbx upload` / `dbx audit` 正式提审）。
 
 ---
 
@@ -17,11 +17,11 @@
 
 | 连接器 / CLI 版本 / 平台 | 结论 | 证据链接或附件 |
 | --- | --- | --- |
-| `ojo` / `@touchine-ai/ojo@2.0.5` / macOS ARM64 (darwin-arm64) | **原生签名不适用** | 纯 JavaScript npm 包（含 4 个 `sql.js` Wasm 与文本辅助脚本，0 个 Mach-O / ELF / PE32 原生二进制，0 条安装期钩子，3 个已核查 `.zip` 归档）；详见下文文件、依赖与运行时下载核查证据 |
-| `ojo` / `@touchine-ai/ojo@2.0.5` / macOS x86_64 (darwin-x64) | **原生签名不适用** | 纯 JavaScript npm 包（含 4 个 `sql.js` Wasm 与文本辅助脚本，0 个 Mach-O / ELF / PE32 原生二进制，0 条安装期钩子，3 个已核查 `.zip` 归档）；详见下文文件、依赖与运行时下载核查证据 |
-| `ojo` / `@touchine-ai/ojo@2.0.5` / Windows AMD64 (win32-x64) | **原生签名不适用** | 纯 JavaScript npm 包（含 4 个 `sql.js` Wasm 与文本辅助脚本，0 个 Mach-O / ELF / PE32 原生二进制，0 条安装期钩子，3 个已核查 `.zip` 归档）；详见下文文件、依赖与运行时下载核查证据 |
-| `ojo` / `@touchine-ai/ojo@2.0.5` / Linux AMD64 (linux-x64) | **原生签名不适用** | 纯 JavaScript npm 包（含 4 个 `sql.js` Wasm 与文本辅助脚本，0 个 Mach-O / ELF / PE32 原生二进制，0 条安装期钩子，3 个已核查 `.zip` 归档）；详见下文文件、依赖与运行时下载核查证据 |
-| `ojo` / `@touchine-ai/ojo@2.0.5` / Linux ARM64 (linux-arm64) | **原生签名不适用** | 纯 JavaScript npm 包（含 4 个 `sql.js` Wasm 与文本辅助脚本，0 个 Mach-O / ELF / PE32 原生二进制，0 条安装期钩子，3 个已核查 `.zip` 归档）；详见下文文件、依赖与运行时下载核查证据 |
+| `ojo` / `@touchine-ai/ojo@2.0.7` / macOS ARM64 (darwin-arm64) | **原生签名不适用** | 纯 JavaScript npm 包（含 4 个 `sql.js` Wasm 与文本辅助脚本，0 个 Mach-O / ELF / PE32 原生二进制，0 条安装期钩子，3 个已核查 `.zip` 归档）；详见下文文件、依赖与运行时下载核查证据 |
+| `ojo` / `@touchine-ai/ojo@2.0.7` / macOS x86_64 (darwin-x64) | **原生签名不适用** | 纯 JavaScript npm 包（含 4 个 `sql.js` Wasm 与文本辅助脚本，0 个 Mach-O / ELF / PE32 原生二进制，0 条安装期钩子，3 个已核查 `.zip` 归档）；详见下文文件、依赖与运行时下载核查证据 |
+| `ojo` / `@touchine-ai/ojo@2.0.7` / Windows AMD64 (win32-x64) | **原生签名不适用** | 纯 JavaScript npm 包（含 4 个 `sql.js` Wasm 与文本辅助脚本，0 个 Mach-O / ELF / PE32 原生二进制，0 条安装期钩子，3 个已核查 `.zip` 归档）；详见下文文件、依赖与运行时下载核查证据 |
+| `ojo` / `@touchine-ai/ojo@2.0.7` / Linux AMD64 (linux-x64) | **原生签名不适用** | 纯 JavaScript npm 包（含 4 个 `sql.js` Wasm 与文本辅助脚本，0 个 Mach-O / ELF / PE32 原生二进制，0 条安装期钩子，3 个已核查 `.zip` 归档）；详见下文文件、依赖与运行时下载核查证据 |
+| `ojo` / `@touchine-ai/ojo@2.0.7` / Linux ARM64 (linux-arm64) | **原生签名不适用** | 纯 JavaScript npm 包（含 4 个 `sql.js` Wasm 与文本辅助脚本，0 个 Mach-O / ELF / PE32 原生二进制，0 条安装期钩子，3 个已核查 `.zip` 归档）；详见下文文件、依赖与运行时下载核查证据 |
 
 ---
 
@@ -31,15 +31,15 @@
 
 | 版本条目 | Tarball 来源 | SHA-1 (`dist.shasum`) | SHA-512 (`dist.integrity`) |
 | --- | --- | --- | --- |
-| 受测已安装版本 `2.0.5` | `https://registry.npmjs.org/@touchine-ai/ojo/-/ojo-2.0.5.tgz` | `d07fec7e2a02647cca6dabf95911034e67a8c0b7` | `sha512-Q6uThjv3IF4bamhGW8mIXn/scmrbdgKjT5sTZmCsmvMT38uiSffpvY/qI7k0q1sHct9/z5K5pizJmYxfnJhekA==` |
-| npm 当前 `latest` (`2.0.6`) | `https://registry.npmjs.org/@touchine-ai/ojo/-/ojo-2.0.6.tgz` | `99ac84197d6f68362fe59bbfd57792feb455a442` | `sha512-Oi+8tBA+xlelrUjaiPOjbZoPgRTA7JULU5aptL4CtAsGV+lWpMvu7rH4+Rz3N4G2ltsUJ9X7WaThe0CiWcci8Q==` |
+| 受测已安装版本 `2.0.7` | `https://registry.npmjs.org/@touchine-ai/ojo/-/ojo-2.0.7.tgz` | `c3b0bac23564d7af18563dc1b567711c11befc4c` | `sha512-u0ELkgdUItNOMbX3cab/t/T24CIg1kL+LJh17/cVsVQKmKsDY6hOa4drSWQ00YWnO0Rqi+0kE+Ai/sT9xagNIg==` |
+| npm 当前 `latest` (`2.0.7`) | `https://registry.npmjs.org/@touchine-ai/ojo/-/ojo-2.0.7.tgz` | `c3b0bac23564d7af18563dc1b567711c11befc4c` | `sha512-u0ELkgdUItNOMbX3cab/t/T24CIg1kL+LJh17/cVsVQKmKsDY6hOa4drSWQ00YWnO0Rqi+0kE+Ai/sT9xagNIg==` |
 
 ---
 
 ## 三、包体文件扫描与原生二进制核查
 
 - **扫描根目录**：`~/.local/share/mise/installs/node/20.20.2/lib/node_modules/@touchine-ai/ojo`（含其 `node_modules/`）
-- **扫描文件总数**：10107 个文件，总体积 56.48 MB
+- **扫描文件总数**：10107 个文件，总体积 56.50 MB
 - **扩展名分布（Top 15）**：`.js`: 2932、`.ts`: 2773、`.map`: 1251、`.mts`: 1075、`.mjs`: 1072、`.json`: 267、`.md`: 227、`(no ext)`: 193、`.cjs`: 127、`.cts`: 125、`.txt`: 23、`.yml`: 18、`.h`: 5、`.wasm`: 4、`.zip`: 3
 - **检出原生文件数**：**0**（匹配规则：`/\.(?:node|dylib|so|dll|exe|pyd|lib|a)$/i`、`.so.<n>`、ELF/Mach-O/PE32 文件头魔数及 `file -b` 类型判定）
 
@@ -64,7 +64,7 @@
 
 | 文件路径 | 大小 | `file -b` 输出 | Shebang |
 | --- | --- | --- | --- |
-| `dist/index.js` | 220.0 KB | a /usr/bin/env node script text executable, ASCII text, with very long lines (16828) | `#!/usr/bin/env node` |
+| `dist/index.js` | 221.9 KB | a /usr/bin/env node script text executable, ASCII text, with very long lines (16922) | `#!/usr/bin/env node` |
 | `node_modules/axios/lib/adapters/http.js` | 60.8 KB | Java source, Unicode text, UTF-8 text | — |
 | `node_modules/cli-truncate/node_modules/slice-ansi/index.js` | 2.6 KB | Java source, ASCII text | — |
 | `node_modules/is-docker/cli.js` | 131 B | a /usr/bin/env node script text executable, ASCII text | `#!/usr/bin/env node` |
@@ -88,7 +88,7 @@
 
 ## 四、依赖清单与安装期生命周期脚本核查
 
-### 4.1 `@touchine-ai/ojo@2.0.5` 直接依赖
+### 4.1 `@touchine-ai/ojo@2.0.7` 直接依赖
 
 | 包名 | 版本范围 | 类型 |
 | --- | --- | --- |
@@ -148,7 +148,7 @@
 
 ## 五、运行时下载与动态加载核查（`dist/index.js`）
 
-- **入口文件**：`dist/index.js`（220.0 KB，SHA-256: `e9da0cf05bc8aadd4b58d8f268b8ec2944c5dbbc85c44233c398d2e3995c5e5f`）
+- **入口文件**：`dist/index.js`（221.9 KB，SHA-256: `57e28db7252121b27a4fe00a13b7bfac3e552adbfe77634309bbc405bb82467e`）
 - **去重后 URL 总数**：9
 - **二进制扩展名下载 URL（`.exe/.dmg/.pkg/.msi/.AppImage/.tar.gz/.tgz/.zip/.node/.dll/.dylib/.so`）**：0 条
 
@@ -177,7 +177,7 @@
 
 ## 六、结论与复核说明
 
-1. `@touchine-ai/ojo@2.0.5` 由 TypeScript 编译为单个 ESM 入口 `dist/index.js`（由 Node.js >= 20 直接解释执行），检出 **0 个**原生可执行文件（Mach-O / ELF / PE32）或原生插件（`.node` / `.dylib` / `.so` / `.dll`）。
+1. `@touchine-ai/ojo@2.0.7` 由 TypeScript 编译为单个 ESM 入口 `dist/index.js`（由 Node.js >= 20 直接解释执行），检出 **0 个**原生可执行文件（Mach-O / ELF / PE32）或原生插件（`.node` / `.dylib` / `.so` / `.dll`）。
 2. 全量安装目录（10107 个文件，含 3 个已展开核查的 `.zip` 归档）除 JavaScript / JSON / Markdown / CSS / sourcemap 等文本资产外，仅含 4 个 `sql.js` WebAssembly 字节码文件及 POSIX shell 脚本（`open/xdg-open`，用于打开系统默认浏览器）；检出安装期钩子 0 条。
 3. `dist/index.js` 运行时未检出任何二进制下载 URL 或 `process.dlopen` / `curl -L` / `wget` 特征，仅包含 OJO 业务域名与 npm 版本检查地址。
 4. 若提审包切换为 `@touchine-ai/ojo@2.0.7` 或更高版本，请在安装目标版本后重新执行 `node scripts/audit-cli-signature.mjs` 更新本报告。
