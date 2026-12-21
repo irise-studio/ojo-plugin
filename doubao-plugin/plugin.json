@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ojo",
+  "id": "7721714244906994994",
+  "description": "连接 OJO 服务进行项目同步、本地网站转换、原型构建校验、页面状态快照生成与远端设计优化协作。",
+  "extensions": {
+    "com.doubao": {
+      "displayName": {
+        "zh": "OJO 设计原型"
+      },
+      "displayDescription": {
+        "zh": "将本地网站与应用转换为可编辑的 OJO 原型，同步项目工作区，校验构建与状态快照，并向 OJO 发起设计优化协作。"
+      },
+      "icon": "./com.doubao/assets/plugin-icon.png",
+      "chatIcon": "./com.doubao/assets/plugin-chat-icon.png",
+      "privacyPolicyUrl": "https://ojo.art/privacy-policy/",
+      "isMinorIncluded": "false"
+    }
+  }
+}
