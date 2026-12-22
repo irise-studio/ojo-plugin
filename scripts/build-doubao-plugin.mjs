@@ -303,7 +303,8 @@ export function buildDoubaoPlugin(options = {}) {
       extensions: {
         "com.doubao": {
           displayName: {
-            zh: "OJO 设计原型",
+            zh: "OJO Design",
+            en: "OJO Design",
           },
           displayDescription: {
             zh: "将本地网站与应用转换为可编辑的 OJO 原型，同步项目工作区，校验构建与状态快照，并向 OJO 发起设计优化协作。",

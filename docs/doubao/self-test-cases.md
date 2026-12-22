@@ -1,4 +1,4 @@
-# 豆包 Plugin｜OJO 设计原型功能自测报告（提审预填稿）
+# 豆包 Plugin｜OJO Design 功能自测报告（提审预填稿）
 
 > **对应飞书官方模板**：`https://bytedance.larkoffice.com/docx/LNY4dMzpWoX7znxZ7hBc98h8nze`（请复制到飞书并设为「公开可见」，提交前对照原模板确认无新增要求）  
 > **配套材料**：[CLI 使用说明](cli-manual.md) · [CLI 签名与完整性核查证据](cli-signature-evidence.md) · [dbx audit 输入模板](audit-input.template.json)
@@ -12,7 +12,7 @@
 
 | 字段 | 内容 |
 | --- | --- |
-| 插件 / 提供方 | `OJO 设计原型`（包名 `ojo`） / Touchine AI（`irise-studio`） |
+| 插件 / 提供方 | `OJO Design`（包名 `ojo`） / Touchine AI（`irise-studio`） |
 | 意向类目 | `product_development`（产品研发） |
 | 受测版本 | Plugin 包体：`doubao-plugin`（`dist/ojo-doubao-plugin.zip`，`isMinorIncluded: "false"`，全平台可见）；CLI：`@touchine-ai/ojo@2.0.7`（已合入并发布 npm，见 [PR #84](https://github.com/irise-studio/irise-extension/pull/84) / [PR #85](https://github.com/irise-studio/irise-extension/pull/85)）；Skill：`ojo`（单入口 + 4 个子技能） |
 | 测试安装方式 | `mise exec node@24 -- dbx preview --plugin`（最新 `PACKAGE_PARSE` 通过 logid / `package_id`：`<由 dbx preview / upload 生成>`） |
