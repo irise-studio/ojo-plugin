@@ -10,6 +10,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, "..");
 const CODEX_PLUGIN_ROOT = join(REPO_ROOT, "codex-plugin");
 const DOUBAO_PLUGIN_ROOT = join(REPO_ROOT, "doubao-plugin");
+const DOUBAO_SOURCE_ICON = join(REPO_ROOT, "assets", "doubao-logo.png");
 const DIST_DIR = join(REPO_ROOT, "dist");
 const ZIP_PATH = join(DIST_DIR, "ojo-doubao-plugin.zip");
 
@@ -262,6 +263,7 @@ function nonEmptyTrimmed(value) {
 export function buildDoubaoPlugin(options = {}) {
   const codexPluginRoot = options.codexPluginRoot ?? CODEX_PLUGIN_ROOT;
   const doubaoPluginRoot = options.doubaoPluginRoot ?? DOUBAO_PLUGIN_ROOT;
+  const sourceIcon = options.sourceIcon ?? DOUBAO_SOURCE_ICON;
   const zipPath = options.zipPath ?? ZIP_PATH;
   const resizeIcon = options.resizeIcon ?? resizeIconTo512;
   const buildZip = options.buildZip ?? buildZipArchive;
@@ -347,7 +349,6 @@ export function buildDoubaoPlugin(options = {}) {
     });
 
     // 4. 512x512 PNG icons
-    const sourceIcon = join(codexPluginRoot, "assets", "ojo-black.png");
     resizeIcon(sourceIcon, join(stageDir, "com.doubao", "assets", "plugin-icon.png"));
     resizeIcon(sourceIcon, join(stageDir, "com.doubao", "assets", "plugin-chat-icon.png"));
 
