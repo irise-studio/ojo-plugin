@@ -11,7 +11,7 @@ import { validateDoubaoPlugin } from "../scripts/validate-doubao-plugin.mjs";
 
 const REPO_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const CODEX_PLUGIN_ROOT = join(REPO_ROOT, "codex-plugin");
-const SOURCE_ICON = join(CODEX_PLUGIN_ROOT, "assets", "ojo-black.png");
+const SOURCE_ICON = join(REPO_ROOT, "assets", "doubao-logo.png");
 
 function withTempDir(fn) {
   const dir = mkdtempSync(join(tmpdir(), "ojo-doubao-test-"));
@@ -115,17 +115,20 @@ test("buildDoubaoPlugin preserves bound plugin id & resourceId and rejects misma
       "utf8"
     );
 
+    const seenIconSources = [];
     const result = buildDoubaoPlugin({
       codexPluginRoot: CODEX_PLUGIN_ROOT,
       doubaoPluginRoot: outDir,
       zipPath,
-      resizeIcon: (_src, dest) => {
+      resizeIcon: (src, dest) => {
+        seenIconSources.push(src);
         mkdirSync(join(dest, ".."), { recursive: true });
         copyFileSync(SOURCE_ICON, dest);
       },
       buildZip: (_src, dest) => writeFileSync(dest, "stub-zip"),
     });
 
+    assert.deepEqual(seenIconSources, [SOURCE_ICON, SOURCE_ICON, SOURCE_ICON]);
     assert.equal(result.boundId, "7721714244906994994");
     assert.equal(JSON.parse(readFileSync(join(outDir, "plugin.json"), "utf8")).id, "7721714244906994994");
     assert.equal(JSON.parse(readFileSync(join(outDir, "project.json"), "utf8")).resourceId, "7721714244906994994");
