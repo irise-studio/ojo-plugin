@@ -1,66 +1,34 @@
 # Build an OJO prototype
 
-Follow [CLI and API only](../ojo-workspace/references/transport-policy.md) for all operations. Browser automation is prohibited. Report unsupported client operations explicitly.
+Follow [CLI and API only](../ojo-workspace/references/transport-policy.md). Browser automation and local canvas preview (`ojo workspace dev`) are prohibited.
 
-Use the workspace's checked-in package manager and scripts as the executable build contract. Use only the verified next CLI for workspace sync, build gates and publication.
+Use this skill only for explicit local engineering, build troubleshooting, offline edits, or `convert-to-ojo` onboarding. For ordinary design changes, visual exploration, or page iteration on an OJO project, route to [ojo-workspace](../ojo-workspace/SKILL.md) so OJO Agent drives the work remotely.
 
-Read [generate_prototype gate contract](references/generate-prototype-build-gate.md) as a file and artifact checklist before editing. Do not present that reference as a CLI capability.
-
-This workflow ends with locally validated build artifacts. It does not generate state-page snapshots. When snapshot coverage is explicitly in scope, hand off to `generate-irise-snapshots`.
+Read [generate_prototype gate contract](references/generate-prototype-build-gate.md) before editing. This skill ends with validated build artifacts; when local state-page snapshot files are explicitly in scope, hand off to [generate-irise-snapshots](../generate-irise-snapshots/SKILL.md).
 
 ## Bootstrap
 
-1. Resolve an existing workspace containing `prototype/package.json`, or a prototype root containing its package and build configuration.
-2. Inspect the root and prototype `package.json` files, lockfile, workspace configuration, scripts, and existing build documentation before choosing commands.
-3. When the user asks to download a project first, run the bundled `../../scripts/check-ojo-cli.mjs`, then use:
-
-   ```bash
-   ojo workspace sync <projectId> --path <localParent> --json
-   ```
-
-   Use the returned path. This operation is read-only with respect to the server.
-4. If sync returns `AUTH_REQUIRED`, use the CLI-only authentication flow in the transport policy, then retry once.
-5. Do not start a local canvas or request an `irise-web` checkout.
+1. Resolve an existing workspace containing `prototype/package.json` or a prototype root with its build configuration.
+2. Inspect root and prototype `package.json`, lockfile, workspace config, and scripts before selecting commands.
+3. If asked to download a project first, run `node ../../scripts/check-ojo-cli.mjs` and sync into a fresh isolated parent directory (`ojo workspace sync <projectId> --path <freshParentDir> --json`; note `sync` clears its target directory). Handle `AUTH_REQUIRED` via [transport policy](../ojo-workspace/references/transport-policy.md).
 
 ## Manifest and source checks
 
-Treat these as separate authorities when they exist:
+Verify agreement across separate authorities before editing: page manifests under `prototype/delivery/artifacts/page-manifests/`, shared component requirements, page entries/source under `prototype/src/pages/`, `prototype/src/data/app.json` (`entryPage`), and export-defined theme, store, snapshot, and blueprint artifacts.
 
-- page metadata under `prototype/delivery/artifacts/page-manifests/`;
-- shared component requirements;
-- page entries and implementations under `prototype/src/pages/`;
-- runtime data such as `prototype/src/data/app.json`;
-- theme, store, snapshot, and blueprint artifacts defined by the export.
-
-Before editing, verify that page IDs, order, entry points, navigation, shared-component references, and `app.json.entryPage` agree. Establish the complete page set from manifests and export tooling, not from source filenames alone.
-
-Preserve the export's source layout and build implementation. Keep meaningful business state in real stores, use working navigation, and do not ship empty handlers, placeholders, fabricated URLs, TODO markers, or hand-edited `dist` files.
+Preserve the export's source layout and build pipeline. Keep meaningful business state in real stores, wire working navigation, and never ship empty handlers, placeholders, fabricated URLs, TODO markers, or hand-edited `dist` files.
 
 ## Validate and build
 
-1. Install dependencies from the existing lockfile with the matching package manager. Do not upgrade dependencies merely to bypass a failure.
-2. Run every applicable checked-in contract command: typecheck, tests, template or manifest validation, prototype build, and page-bundle generation.
-3. If the export supports a staging output variable such as `IRISE_BUILD_OUTPUT_DIR`, build into staging, validate the result, and only then replace the stable output according to the export's own scripts.
-4. Verify actual output rather than exit code alone:
-   - every declared page has exactly one compiled entry;
-   - manifest, entry-page, theme, store, and snapshot references resolve;
-   - output contains no source-only imports or root-absolute package paths;
-   - expected HTML frames and `dist/data/app.json` exist;
-   - a page-bundle command did not silently skip all pages.
-5. Rerun the applicable checks after any source, metadata, or snapshot change.
-
-Record the exact commands and results. Report only the validation gates actually run.
+1. Install dependencies from the checked-in lockfile with the matching package manager. Do not upgrade packages just to silence errors.
+2. Run every applicable export script (typecheck, tests, manifest/template checks, prototype build, and `build:bundle`), using staging output such as `IRISE_BUILD_OUTPUT_DIR` when supported before promoting stable `dist`.
+3. When supported by the verified CLI (`node ../../scripts/check-ojo-cli.mjs`), also run the deterministic CLI gates:
+   - `ojo prototype validate <workspacePath> [--manifest-only | --prebuild] [--dist <path>] --json`
+   - `ojo prototype build <workspacePath> [--dist <path>] --json` (on **Node 20**, if `rspack.config.ts` hits `ERR_UNKNOWN_FILE_EXTENSION`, retry with `NODE_OPTIONS="--import tsx"` or use Node 22.18+/24)
+   Both emit structured phase/error JSON to **`stdout`** even when exiting `1` on failure (see [CLI contract](../ojo-workspace/references/cli-contract.md)).
+4. Verify actual outputs—not exit codes alone: one compiled entry per declared page, resolved manifest/theme/store/snapshot refs, no source-only or root-absolute package imports, expected HTML frames and `dist/data/app.json`, and no silently skipped page-bundle entries.
+5. Rerun applicable checks after any source, metadata, or snapshot change.
 
 ## Authorized upload
 
-For an explicitly authorized upload, follow [new-framework publication](../ojo-workspace/references/project-import.md). Run `check-ojo-cli.mjs --import`, create an authorized new target with `ojo project create --name <name> --json` when required, record its identity, then publish:
-
-```sh
-ojo prototype publish <workspacePath> --project-id <recordedProjectId> --json
-```
-
-Retain native page/snapshot validation alongside the next CLI gates. Capture the publication result and read back the same new-framework target through workspace sync.
-
-## Preview restriction
-
-Local Irise Web canvas startup and OJO visual verification are disabled. Do not run `ojo workspace dev`, return a localhost canvas URL, or use browser automation as a substitute. Report local build evidence, remote import/readback evidence, and pending visual verification separately.
+For an explicitly authorized upload, run `node ../../scripts/check-ojo-cli.mjs --import` and follow [project import](../ojo-workspace/references/project-import.md) and [Team configuration](../ojo-workspace/references/upload-team.md). Keep local build evidence, remote publication/readback evidence, and unavailable canvas verification separate.

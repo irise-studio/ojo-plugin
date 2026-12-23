@@ -21,6 +21,8 @@ test('import requires server.v1 creation and publication on the same next CLI', 
   assert(f.calls.some(args=>args.join(' ')==='project create --help'));
   assert(f.calls.some(args=>args.join(' ')==='prototype publish --help'));
   assert(f.calls.some(args=>args.join(' ')==='project team set --help'));
+  assert.equal(f.calls.filter(args=>args.join(' ')==='prototype validate --help').length, 1);
+  assert.equal(f.calls.filter(args=>args.join(' ')==='prototype build --help').length, 1);
   assert(!f.calls.some(args=>args.includes('import')));
 });
 test('missing creation or upload stops import even on a compatible next CLI', () => {
@@ -107,4 +109,27 @@ test('partial chat history help missing required flags leaves ok true and option
     assert.equal(result.ok, true);
     assert.equal(result.optionalChecks.chatHistory, false);
   }
+});
+
+test('optionalChecks reports authStatus, projectList, conversionReport, prototypeValidate, and prototypeBuild without blocking missing telemetry', () => {
+  const run = (args) => {
+    const cmd = args.slice(0, -1).join(' ');
+    if (args[0] === '--version') return '2.0.7';
+    if (args[0] === 'capabilities') {
+      return JSON.stringify({ schemaVersion: 2, generation: 'next', serviceApi: 'server.v1', localPrototypePublishProtocol: 1 });
+    }
+    if (cmd === 'auth status') return 'Usage: ojo auth status [options]\n  --json\n';
+    if (cmd === 'project list') return 'Usage: ojo project list [options]\n  --json\n';
+    if (cmd === 'conversion report') return 'unknown command';
+    if (cmd === 'chat history') return 'Usage: ojo chat history [options]\n  --project-id <projectId>\n  --json\n';
+    return output;
+  };
+  const result = checkOjoCli(run);
+  assert.equal(result.ok, true);
+  assert.equal(result.optionalChecks.authStatus, true);
+  assert.equal(result.optionalChecks.projectList, true);
+  assert.equal(result.optionalChecks.conversionReport, false);
+  assert.equal(result.optionalChecks.chatHistory, true);
+  assert.equal(result.optionalChecks.prototypeValidate, true);
+  assert.equal(result.optionalChecks.prototypeBuild, true);
 });

@@ -1,6 +1,6 @@
 # Real-export compatibility baseline
 
-Read this before choosing a scaffold. These observations come from the user-provided export `3260a4600c4b376d68994708935ec1ccbf200c78f8e14e685c05326b12a2c8c7`, inspected on 2026-09-07. Its workspace package version is 0.0.21, prototype version 0.1.31, and Rspack version 1.7.2. They describe this export profile, not every OJO release. The export is not bundled with this skill: use the user's supplied path, and inspect new exports before applying these observations. Do not hardcode a Downloads path as a runtime dependency.
+Read this before choosing a scaffold. The version numbers noted below (workspace `0.0.21`, prototype `0.1.31`, Rspack `1.7.2`) illustrate a verified OJO export profile rather than every OJO release. No production template is bundled with this skill: always use the user-supplied export path and inspect its actual scripts, dependencies, and contracts before applying these observations.
 
 ## Workspace, not just a prototype folder
 

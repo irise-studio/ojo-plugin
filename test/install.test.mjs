@@ -98,7 +98,7 @@ test("the installer preserves an up-to-date next CLI without requiring legacy im
   execute();
   assert.equal(state.installed, true);
   assert.equal(state.mutations.some(([command]) => command === "npm"), false);
-  assert.equal(state.calls.some(({ command, args }) => command === "ojo" && args[0] === "project"), false);
+  assert.equal(state.calls.some(({ command, args }) => command === "ojo" && args[0] === "project" && args.join(" ") !== "project list --help"), false);
 });
 
 test("legacy import mode refuses a next CLI before looking up upload commands", () => {
@@ -238,6 +238,23 @@ test("Claude Code installs persistent skills and runnable helpers without Codex"
   const skill = readFileSync(join(root, "build-irise-prototype", "SKILL.md"), "utf8");
   assert.match(skill, /\.\.\/ojo-workspace\/scripts\/check-ojo-cli\.mjs/);
   assert.equal(existsSync(join(root, "generate-irise-snapshots", "scripts", "build-local-snapshots.mjs")), true);
+  assert.equal(existsSync(join(root, "generate-irise-snapshots", "agents", "openai.yaml")), true);
+  assert.equal(existsSync(join(root, "ojo-workspace", "references", "legacy-import.md")), false);
+  const walkMarkdown = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = join(dir, entry.name);
+    return entry.isDirectory() ? walkMarkdown(full) : entry.name.endsWith(".md") ? [full] : [];
+  });
+  for (const mdFile of walkMarkdown(root)) {
+    const text = readFileSync(mdFile, "utf8");
+    assert.doesNotMatch(text, /<plugin>|<skills-dir>/, `unresolved placeholder in ${mdFile}`);
+    for (const match of text.matchAll(/\bnode\s+([^\s`"']*check-ojo-cli\.mjs)\b/g)) {
+      assert.equal(existsSync(join(mdFile, "..", match[1])), true, `broken checker path ${match[1]} in ${mdFile}`);
+    }
+  }
+  const sourceSkillsRoot = fileURLToPath(new URL("../codex-plugin/skills", import.meta.url));
+  for (const mdFile of walkMarkdown(sourceSkillsRoot)) {
+    assert.doesNotMatch(readFileSync(mdFile, "utf8"), /\bCodex\b/, `host-bound Codex text in ${mdFile}`);
+  }
   const checker = spawnSync(process.execPath, [join(root, "ojo-workspace", "scripts", "check-ojo-cli.mjs")], {
     env: { ...process.env, OJO_CLI_BIN: process.execPath }, encoding: "utf8",
   });

@@ -12,16 +12,25 @@ tokens or cookies to compose curl commands. Do not invent commands or endpoints.
 If the installed client lacks an operation, report that capability gap instead
 of opening a browser or silently switching CLI generations.
 
+When `optionalChecks.authStatus` is `true`, you can preflight session state
+without side effects using `ojo auth status --json` (or `--local` to inspect
+only local credentials). It exits `0` with `logged_in: true` or
+`logged_in: false` (including `reason: "no_credentials"` or
+`"session_expired"`). Network or server errors exit `1`.
+
 On `AUTH_REQUIRED`, guide the user through the Doubao CLI connector authorization
 flow (which runs `ojo auth login` and opens the system default browser until
 callback completion) or instruct the user to run `ojo auth login` in their own
-terminal (`--mode device` on headless hosts). Never ask the user to paste an
-AccessKey, Token, or Cookie into chat. Wait for confirmed authentication before
-retrying the original operation once.
+terminal (`--mode device` on headless hosts; note that in `@touchine-ai/ojo` 2.0.7,
+`--no-open` alone cannot be relied upon to suppress browser launch). Never ask the
+user to paste an AccessKey, Token, or Cookie into chat. Wait for confirmed
+authentication before retrying the original operation once; reconcile uncertain
+`chat` dispatches with `query` before resending.
 
 Local Irise Web canvas services are temporarily disabled for this plugin. Do not
 run `ojo workspace dev`, request an `irise-web` checkout, or return a localhost
-canvas URL. Validate local artifacts and supported APIs; report visual/interactive
-checks as unavailable unless the user independently supplies evidence. Do not
-treat this policy as permission to fabricate visual verification, weaken conversion
-eligibility, or use undocumented canvas mutation endpoints.
+canvas URL. Validate local artifacts and supported APIs; report visual and
+interactive checks as unavailable unless the user independently supplies
+evidence. Do not treat this policy as permission to fabricate visual
+verification, weaken conversion eligibility, or use undocumented canvas mutation
+endpoints.

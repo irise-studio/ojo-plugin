@@ -1,7 +1,7 @@
 {
   "name": "ojo",
-  "version": "0.1.6",
-  "description": "Connect local websites and apps to OJO for design optimization. Check project compatibility, prepare and validate prototypes, sync project files, and request design improvement proposals.",
+  "version": "0.1.7",
+  "description": "Collaborate with OJO Agent for from-scratch prototyping, visual exploration, and iterative design via concise multi-turn chat, and convert, validate, or publish local projects when requested.",
   "author": {
     "name": "Irise Studio",
     "url": "https://ojo.art"
@@ -20,7 +20,7 @@
   "interface": {
     "displayName": "OJO",
     "shortDescription": "Optimize web and app design",
-    "longDescription": "OJO helps developers and product teams improve the design of existing websites and apps. Check a local project's compatibility, prepare it for the OJO workflow, sync an OJO project's files, and validate prototypes and page states. Request design improvement proposals, review OJO's response, and approve changes before execution. Upload validated content to a project you select. Requires local execution, Node.js 20 or later, and a compatible OJO CLI. Remote features require an OJO account with access to the selected project. Local canvas preview is currently unavailable.",
+    "longDescription": "OJO helps developers and product teams design, explore visual directions, and iterate on prototypes through concise multi-turn collaboration with the remote OJO Agent. Start from scratch, refine existing OJO projects, enrich UI states, or ask for a proposal-only review before changes when requested. For local non-OJO websites and apps, inspect compatibility read-only, convert and validate prototypes, publish when authorized, and hand off to OJO Agent only when optimization, visual exploration, or review is also requested. Requires local execution, Node.js 20 or later, and a compatible OJO CLI. Remote features require an OJO account with access to the selected project. Local canvas preview is currently unavailable.",
     "developerName": "Irise Studio",
     "category": "Developer Tools",
     "capabilities": [
@@ -30,9 +30,9 @@
     ],
     "websiteURL": "https://ojo.art",
     "defaultPrompt": [
-      "Check this local website's compatibility with OJO and explain the preparation steps.",
-      "Ask OJO for design improvements to my project. Show me the proposal and wait for approval before making changes.",
-      "Sync my OJO project's files and validate the prototype build and page state snapshots."
+      "Use OJO to explore 2-3 visual directions for a new product and build a first interactive prototype.",
+      "Ask OJO to review my project and suggest improvements first without modifying the prototype yet.",
+      "Check this local website's compatibility with OJO and explain the conversion steps before changing files."
     ],
     "brandColor": "#6C5CE7",
     "logo": "./assets/ojo-black.png",

@@ -3,7 +3,6 @@ const sharedCommands = {
   authLogin: [["auth", "login"], [/--mode <mode>/, /--no-open/, /--json/]],
   chat: [["chat"], [/--message <msg>/, /--project-id <projectId>/, /--json/]],
   query: [["query"], [/--project-id <projectId>/, /--json/]],
-  conversionReport: [["conversion", "report"], [/<eventFile>/, /--json/]],
   screen: [["screen"], [/--project-id <projectId>/, /--json/]],
 };
 
@@ -19,6 +18,11 @@ const importCommands = {
 
 const optionalCommands = {
   chatHistory: [["chat", "history"], [/Usage: ojo chat history/, /--project-id <projectId>/, /--json/]],
+  authStatus: [["auth", "status"], [/Usage: ojo auth status/, /--json/]],
+  projectList: [["project", "list"], [/Usage: ojo project list/, /--json/]],
+  conversionReport: [["conversion", "report"], [/<eventFile>/, /--json/]],
+  prototypeValidate: [["prototype", "validate"], [/Usage: ojo prototype validate/, /--json/]],
+  prototypeBuild: [["prototype", "build"], [/Usage: ojo prototype build/, /--json/]],
 };
 
 export const NEXT_CLI_PACKAGE_NAME = "@touchine-ai/ojo";
@@ -54,6 +58,10 @@ export function checkOjoCli(run, { importProject = false, legacyImport = false }
     }
     const optionalChecks = {};
     for (const [name, [args, patterns]] of Object.entries(optionalCommands)) {
+      if (Object.hasOwn(checks, name)) {
+        optionalChecks[name] = checks[name];
+        continue;
+      }
       try {
         const output = run([...args, "--help"]);
         optionalChecks[name] = typeof output === "string" && patterns.every((pattern) => pattern.test(output));

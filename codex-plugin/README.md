@@ -23,10 +23,10 @@ OJO 插件可以直接操作远程 OJO 项目，也可在本地准备和验证�
 
 | Skill | 用途 |
 | --- | --- |
-| `convert-to-ojo` | 检查并转换非 OJO 本地网站或应用 |
-| `build-irise-prototype` | 实现、修复、校验和构建本地 prototype |
-| `generate-irise-snapshots` | 生成和校验页面状态快照 |
-| `ojo-workspace` | 同步 workspace、执行已授权发布，以及运行远程 OJO 对话和查询 |
+| `ojo-workspace` | 默认主入口：从零设计、视觉探索、已有项目多轮对话协作、同步 workspace 与授权发布 |
+| `convert-to-ojo` | 检查、转换并按授权发布非 OJO 本地网站或应用；仅在同时要求优化、视觉探索或评审时再交棒给 `ojo-workspace` |
+| `build-irise-prototype` | 显式本地工程任务：修改、修复、校验和构建 OJO 导出原型源码与门禁 |
+| `generate-irise-snapshots` | 显式本地快照维护：生成和校验 `.snapshots.json` 与 `blueprint.json` |
 
 插件显示名称为 **OJO**。本地 Irise Web 画布预览暂不可用，远程操作通过经过校验的 CLI 或 API 完成。
 

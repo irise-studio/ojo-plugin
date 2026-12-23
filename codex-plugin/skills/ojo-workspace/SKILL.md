@@ -1,61 +1,44 @@
 ---
 name: ojo-workspace
-description: Use OJO CLI authentication and verified APIs to synchronize an OJO workspace, import an explicitly authorized validated prototype, manage its Team, or run user-requested remote OJO chat, status queries, and conversation history retrieval. Local Irise Web canvas startup and localhost preview are disabled. Route non-OJO local website optimization through convert-to-ojo first.
+description: Default entrypoint for OJO design collaboration and project management. Use for from-scratch prototyping, visual/style exploration, iterating on existing OJO projects, enriching UI states (loading/empty/error/modals), design reviews, listing projects, fetching preview screens, syncing workspaces, and authorized publication (用 OJO 从零设计、视觉探索、改版优化项目、完善页面状态、查看项目列表与预览图、同步或发布原型). Browser automation and local canvas preview are disabled.
 ---
 
 # OJO Workspace
 
-Follow [CLI and API only](references/transport-policy.md) for all operations. Browser automation is prohibited, including login, Team setup, remote response retrieval, and visual verification.
+Follow [CLI and API only](references/transport-policy.md) for all operations. Browser automation and local Irise Web canvas startup (`ojo workspace dev`) are prohibited.
+
+## Core principles
+
+1. **OJO-first remote collaboration**: From-scratch design, visual/style direction exploration, existing project iteration, UI state enrichment, and design reviews default to collaborating with the remote OJO Agent via `ojo chat`. Do **not** auto-sync source or edit prototype code locally for design tasks. If a remote call fails, diagnose and report the blocker—never silently fall back to local rewriting without user consent.
+2. **Project creation boundary**: Clear requests to design from scratch or explore visual/style directions with OJO authorize creating a project when no target exists yet. Do **not** create a project for pure tool/capability Q&A, undecided exploration, or read-only local preflight.
+3. **Lightweight multi-turn dialogue**: Keep `ojo chat` messages short, natural, and goal-oriented (typically 1–3 sentences). Do not stuff CLI instructions, internal checklists, or unrequested micromanagement into OJO; iterate across turns and escalate direction tradeoffs to the user. See [remote collaboration](references/remote-chat.md).
+
+## Task routing
+
+| User intent | Workflow |
+| --- | --- |
+| From-scratch design, visual/style exploration, iterating on an OJO project, enriching UI states, design review | Stay here: [remote collaboration](references/remote-chat.md) |
+| Check, convert, publish, or optimize a non-OJO local website/app | Route to [convert-to-ojo](../convert-to-ojo/SKILL.md) (hand back here after publish only if optimization, visual exploration, or review was also requested) |
+| Explicit local edits to an OJO export's source, manifest, or build errors | Route to [build-irise-prototype](../build-irise-prototype/SKILL.md) |
+| Explicit local `.snapshots.json` / `blueprint.json` generation or repair | Route to [generate-irise-snapshots](../generate-irise-snapshots/SKILL.md) |
 
 ## Supported CLI
 
-Run the bundled `../../scripts/check-ojo-cli.mjs` and use the exact executable in its `command` field. It accepts only `@touchine-ai/ojo` 2.x with server.v1 capabilities. Select the primary CLI with `OJO_CLI_BIN` when needed.
+Run `node ../../scripts/check-ojo-cli.mjs` and use the exact executable in its `command` field (`@touchine-ai/ojo` 2.x, `server.v1`; override via `OJO_CLI_BIN`). Pure remote chat (including omitting `--project-id` on `ojo chat` for new design/visual exploration) uses this base check; add `--import` before empty import-target creation (`project create`), Team changes, or prototype publication. Install a missing CLI with `npm install -g @touchine-ai/ojo@latest`.
 
-For a missing primary CLI:
+| Task | Command | Reference |
+| --- | --- | --- |
+| Check login / sign in | `ojo auth status [--local] --json` / `ojo auth login [--mode web\|device] --json` | [transport policy](references/transport-policy.md) |
+| Find projects | `ojo project list [--page-size <n>] [--favorite] --json` (`projects[].project_id`) | [CLI contract](references/cli-contract.md) |
+| Send turn / poll / read reply | `ojo chat [--project-id <id>] --message <msg> --json` / `ojo query --project-id <id> --json` / `ojo chat history --project-id <id> --json` | [remote collaboration](references/remote-chat.md) |
+| Fetch preview metadata | `ojo screen --project-id <id> --json` | [CLI contract](references/cli-contract.md) |
+| Sync workspace (overwrites target!) | `ojo workspace sync <projectRef> --path <freshParentDir> --json` | [CLI contract](references/cli-contract.md) |
+| Create, verify Team, publish | `ojo project create` / `ojo project team get\|set` / `ojo prototype publish` | [project import](references/project-import.md), [Team config](references/upload-team.md) |
 
-```bash
-npm install -g @touchine-ai/ojo@latest
-```
+See [CLI contract](references/cli-contract.md) for optional capability checks (`chatHistory`, `authStatus`, `projectList`, `conversionReport`, `prototypeValidate`, `prototypeBuild`), flags, and stdout/stderr exit-code exceptions (`auth status` exit `0` when logged out; `prototype validate/build` failure JSON on `stdout`).
 
-For publication run the same checker with `--import`. It verifies empty-project creation and prototype publication on the same next CLI. A missing command stops remote publication.
+## Disabled canvas and handoff
 
-See [CLI contract](references/cli-contract.md) for the enabled command surface.
+Do not request an `irise-web` checkout, run `ojo workspace dev`, or return localhost canvas URLs. Always keep remote dispatch/reply status, preview metadata (`screen`), local build/snapshot checks, publish/Team readback, and unavailable interactive canvas verification separate.
 
-## Route local optimization
-
-1. Inspect the selected source read-only.
-2. Route non-conforming projects to [convert-to-ojo](../convert-to-ojo/SKILL.md), and conforming prototypes to [build-irise-prototype](../build-irise-prototype/SKILL.md).
-3. Keep export-native build/package evidence, remote CLI/API readback, and unavailable visual verification separate.
-4. For remote proposals or execution, follow [remote chat](references/remote-chat.md) and preserve any proposal-before-execution boundary.
-
-## Synchronize
-
-Download an explicit project's workspace with:
-
-```bash
-ojo workspace sync <projectId> --path <localParent> --json
-```
-
-Treat sync as read-only with respect to the server. Inspect and validate the downloaded manifests with the export's own scripts and the build skill before editing.
-
-If an operation returns `AUTH_REQUIRED`, follow the no-auto-open login flow in [transport policy](references/transport-policy.md), let the user complete authentication, and retry once. Keep credentials inside the CLI.
-
-## Import or update a project
-
-Follow [new-framework publication](references/project-import.md) for an explicitly authorized upload. Require a successful `--import` check before remote writes. Use `project create --name <name> --json` for an authorized new target, record the returned ID, then `prototype publish <workspacePath> --project-id <id> --json` on the same executable and environment. Preserve target identity on retries and verify artifacts through `workspace sync`.
-
-Before publication, follow [Team configuration](references/upload-team.md) to resolve, set and verify 原型设计团队 with its associated runtime Skills unless the user selected another Team. Stop publication if setup or readback fails.
-
-## Remote proposal and execution
-
-Use only verified `ojo chat --message ... --project-id ... --json`, `ojo query --project-id ... --json`, and—when `optionalChecks.chatHistory` is `true`—`ojo chat history --project-id ... --json` commands to dispatch remote messages, check run status, read project conversation history, and retrieve full assistant responses. Omitting a project ID from `chat` can create a project, so do so only when the user explicitly requests a new conversation project.
-
-Do not present Codex-authored text as OJO output. If `chat history` is unavailable or complete response content cannot be retrieved, report dispatch and status separately.
-
-## Disabled canvas workflow
-
-Do not request or start an `irise-web` checkout, run undocumented canvas commands, return a localhost preview URL, or replace the disabled workflow with browser automation. Report OJO canvas visual and interactive verification as unavailable.
-
-## Handoff
-
-Report the CLI version, environment, project ID, local workspace path, exact local validation commands, snapshot evidence, authorized import target and readback, Team verification, and remote chat/query/history result when requested.
+Report: CLI version, environment, exact `projectId` and URL, remote run/history/`screen` results (or sync/publish/Team readback when applicable), and any pending user decision.

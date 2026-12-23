@@ -11,6 +11,7 @@ Use the OJO plugin in Codex or the same skills in Claude Code and other agents t
 | Task | Capability |
 | --- | --- |
 | Find OJO projects | Run `ojo project list` to see the current account’s projects. Check that the installed CLI provides this command. |
+| Design or explore visuals from scratch | Collaborate directly with the remote OJO Agent via concise multi-turn `ojo chat` for prototyping, visual direction exploration, and UI state design without editing code locally first. |
 | Ask OJO to review an existing project | Provide a project link or ID and use `ojo chat` to request optimization suggestions in the project without downloading it. Use `ojo query` to check progress, retrieve the full reply with `ojo chat history` when supported by the installed CLI, or open the project conversation. |
 | Edit a prototype locally | Sync the selected project’s prototype workspace, validate manifests, build the prototype, and generate page state snapshots. |
 | Convert a local app to an OJO prototype | Start with a read-only compatibility check. Convert eligible React + Vite apps using a real OJO export, then verify the build and state snapshots. |
@@ -76,10 +77,10 @@ Claude Code and other agents receive the same four skills, including references,
 
 | Skill | Purpose |
 | --- | --- |
-| `convert-to-ojo` | Inspect and convert non-OJO local websites or applications |
-| `build-irise-prototype` | Implement, repair, validate, and build prototypes |
-| `generate-irise-snapshots` | Generate and validate page state snapshots |
-| `ojo-workspace` | Synchronize workspaces, publish with authorization, and run remote conversations |
+| `ojo-workspace` | Default entrypoint: from-scratch design, visual exploration, multi-turn remote OJO chat, workspace sync, and authorized publication |
+| `convert-to-ojo` | Inspect, convert, and publish non-OJO local websites or apps; hand off to `ojo-workspace` only if optimization, visual exploration, or review is also requested |
+| `build-irise-prototype` | Explicit local engineering: edit, repair, validate, and build exported OJO prototype workspaces |
+| `generate-irise-snapshots` | Explicit local snapshot maintenance: generate and validate `.snapshots.json` and `blueprint.json` |
 
 ## Requirements and updates
 

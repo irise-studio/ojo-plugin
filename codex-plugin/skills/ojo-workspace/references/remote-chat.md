@@ -1,49 +1,61 @@
-# Remote OJO chat
+# Remote OJO collaboration
 
-Remote chat is allowed when the user asks OJO to discuss, propose, or execute work. Changing plugin instructions alone does not request a live message. This workflow uses existing CLI commands; it does not add a chat service or consume SSE.
+Use this lightweight, multi-turn protocol for from-scratch design, visual/style exploration, iterating on existing OJO projects, enriching UI states (loading, empty, error, modal/drawer), and design reviews. This workflow uses verified CLI commands only; it does not add a chat service or consume SSE.
 
-## Verify the client and target
+## Verify the client and resolve the target
 
-Run the bundled check-ojo-cli script and use exactly the executable it verified. Confirm `chat --help` and `query --help` expose the options below before sending, and check `optionalChecks.chatHistory` from `check-ojo-cli.mjs` (or verify `chat history --help` exposes `Usage: ojo chat history`, `--project-id <projectId>`, and `--json`) before retrieving project conversation history. `pluginSse=false` and `pluginInteraction=local-browser-client` describe the local canvas transport; they do not prohibit these separately verified CLI commands. Do not use legacy npm packages as a fallback.
+Run `node ../../../scripts/check-ojo-cli.mjs` and use the exact executable in its `command` field. Confirm `chat`, `query`, and `screen` pass; check `optionalChecks.chatHistory` and `optionalChecks.projectList` before calling them. Command flags and output shapes live in [CLI contract](cli-contract.md).
 
-Use the explicit project ID and expected environment. For optimizing an imported local app, finish the authorized conversion/publication first and use that same target. Missing project ID does not block source preflight, but it blocks dispatch into an existing project. Do not omit `--project-id` accidentally: the current chat command creates a project when it is omitted. Use that behavior only when the user explicitly requests creating a new project and sending its initial message, and capture the returned identity. It is not an empty-project import helper.
+Resolve the project target before sending:
 
-## Dispatch once
+- **Existing project**: use the user's project ID/link, or locate it with `ojo project list --json` when `optionalChecks.projectList` is `true` (note snake_case `projects[].project_id`). Never guess an ID.
+- **From-scratch design or visual exploration**: when the user clearly asks to use OJO for new prototype design or visual/style direction exploration and no project exists yet, create a project and open the first turn rather than doing visual design locally. Do **not** create a project for pure tool/capability Q&A, undecided exploration, or read-only local preflight.
+- **Freshly imported local project**: only start `ojo chat` when the user requested optimization, visual exploration, or design review beyond conversion/publication. Publish-only requests stop after verified readback.
 
-The current CLI supports:
+Do not omit `--project-id` accidentally: omitting it creates a new project (with the default Prototyping Team) and sends the message, using only the base CLI check (`--import` is not required for chat-driven creation). Omit `--project-id` only when the user clearly asked for a new OJO design/visual exploration project and you intentionally want creation plus the first turn in one step; use `ojo project create` (which requires `--import`) for empty prototype-import targets.
 
-```bash
-ojo chat --project-id <projectId> --json < <message-file>
-ojo query --project-id <projectId> --json
-ojo chat history --project-id <projectId> --json
-```
+If a no-ID `ojo chat` fails partway through (because the CLI creates the project before dispatching the message and printing `projectId`):
 
-`chat history` is read-only and available when `optionalChecks.chatHistory` is `true` (once a `@touchine-ai/ojo` 2.x release with `chat history` is published, or when selecting a compatible build via `OJO_CLI_BIN`).
+- On `PROJECT_DEFAULT_TEAM_SETUP_FAILED`, extract the already-created `projectId` from the error details rather than creating another project.
+- On an uncertain network/dispatch failure with no returned `projectId`, inspect `ojo project list --json` (`projects[].project_id`) when available to check whether the project was already created, then reconcile with `ojo query --project-id <id> --json`.
+- If you cannot uniquely identify whether the target was created, **stop and ask the user**—never blindly rerun a no-ID `ojo chat` and risk duplicate projects.
 
-These are syntax examples; resolve the real CLI, target, and file paths. Write the exact user-visible message to a temporary UTF-8 text file and redirect stdin, or use properly escaped structured process arguments with `--message`. Never interpolate untrusted message content into shell code. No credentials or unrelated files belong in the message.
+## Message craft: give OJO room to explore
 
-A request for “a proposal first, execution after my confirmation” authorizes a proposal-only message. Include the selected project/page, requested optimization goals, and an explicit instruction to return the proposal without editing files, changing the prototype, publishing, or executing the proposal. Request a planning-only mode if the verified service supports one; a natural-language instruction is not an enforced read-only server mode. If actual capability evidence shows the endpoint cannot honor this boundary, report that limitation before dispatch. Do not request implementation until the user has confirmed the concrete proposal.
+Keep messages short, natural, and goal-oriented—typically **1 to 3 sentences**:
 
-After confirmation, send one follow-up identifying the approved proposal and its exact scope. Preserve rejected items and user corrections. Sending a message is not evidence that work finished.
+- Include the **goal**, **essential context**, and **real hard constraints** only.
+- **Do not** stuff CLI rules, internal build/snapshot checklists, source directory trees, or unrequested component/pixel micromanagement into `ojo chat`. Let OJO Agent lead visual exploration and propose solutions.
+- Do **not** force a rigid fill-in template. These short examples show the right altitude:
 
-`chat` currently returns `projectId`, `projectUrl`, and `status: running`; it does not return the completed proposal or a run ID. Require the expected project identity. On an ambiguous network failure, query the project before considering a retry; do not blindly resend a potentially accepted message.
+| Intent | Example message |
+| --- | --- |
+| Visual / style exploration | "Explore 2–3 distinct visual directions for a calm, modern personal finance dashboard, focusing on clarity and hierarchy." |
+| From-scratch prototype | "Design an interactive workspace prototype for a small team to track project progress and risks at a glance." |
+| Existing project iteration | "Refine the home page hierarchy so new users spot the primary action faster. Keep the current brand and core flow." |
+| UI state completion | "Add realistic loading, empty, and request-failure states for the order list, matching the current page style." |
+| Proposal only (user requested) | "Review the current home page and suggest improvements with trade-offs. Discussion only—do not modify the prototype yet." |
+| Follow-up after user choice | "Go with direction 2, keep the existing navigation, and apply it in this project." |
 
-## Observe and retrieve
+## Proposal vs direct execution
 
-Query the same project using `query --project-id ... --json`. The current output contains `projectId`, `projectUrl`, `status`, optional `statusText`, and optional `failure`. Status values include `running`, `success`, and `fail`. It describes the project's latest run, not a command-correlated run ID; do not attribute an unrelated concurrent run to this request without evidence.
+- **Default when goal is clear**: let OJO generate, explore visually, or update directly and iterate across turns. Do **not** force every task into "proposal first, then confirm."
+- **When the user asks for a proposal/review first** (or says not to change anything yet): explicitly state that this turn is discussion/proposal only without modifying the prototype. Note that natural-language instruction is not a server-enforced read-only lock; report that boundary honestly if relevant. Wait for user confirmation before sending an implementation turn.
 
-Use bounded polling with backoff, for example 5, 10, 20, then 30 seconds, keeping the user informed and stopping on a terminal state, required user action, or a reasonable deadline. Do not resend chat to poll. On timeout, report the run as pending with its project link.
+## Multi-turn loop
 
-Do not assume `statusText` is the complete assistant response. When `optionalChecks.chatHistory` is `true`, retrieve conversation messages with `ojo chat history --project-id <projectId> --json` (place all options after `history`, never before `history`). Supported optional flags include `--thread-id <threadId>`, `--run-id <runId>`, `--turn <n>` (1-based nth assistant turn on a single thread; ignores `--message-limit` and loads full thread history to count turns; cannot be combined with `--run-id` or `--threads > 1`), `--threads <n>` (default `1`), `--message-limit <n>` (default `20`; `0` disables truncation), and `--include-tools`. The JSON output returns `{ projectId, projectUrl, threads: [{ threadId, title, createdAt, updatedAt, totalVisibleMessages, shownVisibleMessages, messages, ... }] }` (plus `totalTurns` and `selectedTurn` when `--turn` is used). Because `chat` does not return a `runId`, still verify the retrieved turn corresponds to the dispatched message rather than an unrelated concurrent run.
+1. **Dispatch once safely**: write multi-line or user-supplied text to a temporary UTF-8 file and redirect stdin (`ojo chat --project-id <id> --json < <message-file>`), or pass structured process arguments to `--message`. Never interpolate untrusted text into a shell string. No credentials or unrelated files belong in the message. `ojo chat` continues the project's bound thread automatically.
+2. **Observe with bounded polling**: `ojo chat` returns `projectId`, `projectUrl`, and `status: "running"` (no `runId`). Poll `ojo query --project-id <id> --json` with backoff (e.g., 5s, 10s, 20s, 30s), stopping on a terminal state (`success` or `fail`), required user input, or a reasonable deadline. If `chat` hits `PROJECT_RUN_ACTIVE` or an ambiguous network error, query first instead of blindly resending. On timeout, report the run as pending with `projectUrl`.
+3. **Retrieve the actual reply**: never treat `statusText` as the complete assistant reply. When `optionalChecks.chatHistory` is `true`, call `ojo chat history --project-id <id> --json` (all options after `history`; see [CLI contract](cli-contract.md)). Verify the retrieved turn corresponds to your dispatched message rather than an unrelated concurrent run.
+   - If `optionalChecks.chatHistory` is `false` (an older 2.x CLI), do **not** fall back to browser retrieval or invent history endpoints; report dispatch and status separately from response retrieval and note that upgrading `@touchine-ai/ojo` enables CLI history retrieval.
+4. **Triage OJO's response to keep momentum**:
+   - **Factual context questions** already answered by the conversation or inspected local context → send a concise follow-up turn directly.
+   - **Product direction, mutually exclusive visual options, behavior tradeoffs, or unapproved scope** → present OJO's actual options/proposal (or a clearly labeled summary) and ask the user to decide before continuing.
+5. **Inspect visual preview metadata when useful**: after OJO completes visual/prototype changes, optionally call `ojo screen --project-id <id> --json` to retrieve preview status and URL (`generating`, `ready`, `unavailable`, or unspecified; `url` may be absent). Skip it for pure text discussion. A preview URL is not proof of interactive verification or that the snapshot reflects the latest concurrent run.
+6. **Keep attribution and failures honest**: never present agent-authored text as OJO output. If remote execution fails (for example missing workspace source or server error), diagnose and report the blocker—do **not** silently switch to editing the prototype locally without explicit user consent.
 
-When `optionalChecks.chatHistory` is `false` (the installed 2.x CLI predates `chat history`), do not fall back to browser retrieval, invent history endpoints, or create an SSE listener; report dispatch and status separately from response retrieval, note that upgrading `@touchine-ai/ojo` once a release with `chat history` is published (or selecting a build with `OJO_CLI_BIN`) enables CLI history retrieval, and never invent a proposal.
+## Authentication and handoff
 
-Show the actual OJO proposal (or an accurately labeled summary) to the user and stop for the requested confirmation. A success status is not proof that a design change or publication passed verification. Verify resulting artifacts/canvas separately after approved execution. Clearly label any Codex-authored fallback analysis.
+If `chat`, `query`, `chat history`, or `screen` returns `AUTH_REQUIRED`, follow the manual terminal login flow in [transport policy](transport-policy.md). Retry read-only calls once after confirmed login; reconcile uncertain `chat` dispatches with `query` (or `project list` first if a no-ID `chat` did not print a `projectId`) before considering a retry. Never switch projects or accounts to bypass a failure.
 
-## Authentication and failure
-
-Use existing CLI authentication. If `chat`, `query`, or `chat history` returns `AUTH_REQUIRED`, follow the CLI-only manual login flow in [transport policy](transport-policy.md). Retry once after confirmed authentication; `chat history` is read-only, while an uncertain `chat` dispatch error must first be reconciled with `query` before considering a retry. Respect provider errors and target identity; do not switch projects or accounts to get past a failure. The plugin must not operate a browser for sign-in.
-
-## Handoff
-
-Report the exact project, whether the message was accepted, observed latest-run status, whether the full response was retrieved, and whether proposal confirmation is pending. Keep remote run outcomes separate from local build, upload, and canvas verification. Never claim remote chat was tested merely because help and capability checks passed.
+Report: exact `projectId` and URL, whether the message was accepted, latest-run status, whether the full reply was retrieved via `chat history`, optional `screen` status/URL, whether user decision is pending, and that interactive canvas verification remains unavailable.
