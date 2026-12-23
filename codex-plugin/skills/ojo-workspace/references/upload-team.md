@@ -1,19 +1,21 @@
 # Set and verify the upload Team
 
-Use the same next CLI verified by `check-ojo-cli.mjs --import` and the same explicit server.v1 environment as project creation and publication. The import check requires new-framework Team list/get/set commands.
+Use the same CLI verified by `node ../../../scripts/check-ojo-cli.mjs --import` and the same explicit `server.v1` environment as project creation and publication.
 
-Default new upload targets to **原型设计团队** unless the user explicitly chooses another Team. Preserve an explicit Team choice on an existing project. Resolve the exact display name or localized name from the current catalog, never reuse an old framework's Team ID.
+Default new upload targets to **原型设计团队** unless the user selects another Team. Preserve explicit Team choices on existing projects. Resolve the exact name or catalog ID from the current catalog; never reuse a legacy Team ID.
 
 ```sh
+ojo project team get <recordedProjectId> --json
 ojo project team list --json
 ojo project team set <recordedProjectId> --name "原型设计团队" --sync-skills --json
-ojo project team get <recordedProjectId> --json
 ```
 
-For a user-selected Team, pass its exact name or `--team-id <catalogId>`. The CLI requires a unique match. For new targets, --sync-skills resolves the Team’s display Skill IDs through display-skills to runtime capability IDs, saves that exact Skill selection with the Team, and verifies both. Other workspace context fields such as Profile configuration are preserved. On an existing target with user-customized Skills, use ordinary Team set to preserve that selection unless the user requests synchronizing the Team defaults. For --sync-skills require skillsSynced=true. In the get result, compare workspaceContext.teamId and workspaceContext.skillIds with the expected catalog-resolved values. Record the Team name/ID, the resolved runtime Skill IDs, verified=true and verificationScope=project-workspace-context in the import receipt before publishing.
+## Verify first, mutate only when needed
 
-Setting uses `PATCH /api/server/v1/projects/<id>` and catalog lookup uses `/api/server/v1/display-teams`. No AgentEngine workspace-context or legacy CLI is involved. A retry first reads the project; an already-saved Team returns changed=false without another write. A denied request or readback mismatch leaves the same target pending and stops publication.
+1. **New `project create` targets (or explicit reset to Team defaults)**: `ojo project create` resolves and initializes **原型设计团队** with synced runtime `skillIds` during creation. Run `project team get` first. Compare `workspaceContext.teamId` and `workspaceContext.skillIds` against the catalog-resolved defaults for the requested/default Team. If they already match, skip redundant writes; if `project create` returned `PROJECT_DEFAULT_TEAM_SETUP_FAILED`, if readback is missing/mismatched, or if the user chose another Team, resolve via `project team list --json`, run `project team set` with `--sync-skills`, require `skillsSynced=true`, and re-verify against the catalog-resolved defaults.
+2. **Existing targets preserving user-customized Skills**: run `project team get` before making changes and record the project's pre-existing `workspaceContext.teamId` and `workspaceContext.skillIds`. If the user did not request changing the Team or resetting Skills, make no Team write; if the user requested changing only the Team while keeping customized Skills, run `project team set` **without** `--sync-skills`. Never reset customized `skillIds` or fail verification merely because they differ from the Team catalog's default set—verify against the expected Team ID and the preserved pre-existing `skillIds`.
+3. **Receipt and post-publish check**: other workspace context fields (such as Profile configuration) must remain intact. Record Team name/ID, the expected runtime `skillIds` (catalog defaults for new/reset targets, or preserved `skillIds` for customized existing targets), `verified=true`, and `verificationScope=project-workspace-context` in `.ojo-next-import.json` before publishing.
 
-After prototype publication, read the Team again and verify it remains unchanged. API readback proves durable project selection. A previous run retains its original configuration, and the browser's restored selection or a subsequent agent run needs separate verification.
+A denied request or readback mismatch keeps the same target pending and stops publication without creating a duplicate project.
 
-A Team ID alone does not populate Skill cards. A new upload target must persist the resolved skillIds as well. Do not copy display Skill IDs directly into workspace context or hardcode the current default set.
+After prototype publication, run `project team get` once more to confirm Team and Skill selections survived publication. Subsequent remote `ojo chat` turns read the project's Team, Skills, and workspace context; API readback proves durable project configuration, separately from agent execution or visual verification.

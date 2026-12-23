@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { evaluateAuditVerdict, renderReport } from "../scripts/audit-cli-signature.mjs";
-import { buildDoubaoPlugin } from "../scripts/build-doubao-plugin.mjs";
+import { buildDoubaoPlugin, transformSkillMarkdown } from "../scripts/build-doubao-plugin.mjs";
 import { validateDoubaoPlugin } from "../scripts/validate-doubao-plugin.mjs";
 
 const REPO_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -271,6 +271,24 @@ test("signature audit verdict and rendered report stay consistent across NOT_APP
   const binDlReport = renderFixture(cleanScan, binDlScan);
   assert.match(binDlReport, /tool\.exe/);
   assert.doesNotMatch(binDlReport, /\|\s*\*\*原生签名不适用\*\*\s*\|/);
+});
+
+test("transformSkillMarkdown rewrites OJO-AUTH-FLOW markers and fails closed when anchors are missing", () => {
+  const transportPath = join(CODEX_PLUGIN_ROOT, "skills", "ojo-workspace", "references", "transport-policy.md");
+  const transformed = transformSkillMarkdown(
+    "ojo-workspace/references/transport-policy.md",
+    readFileSync(transportPath, "utf8")
+  );
+  assert.match(transformed, /Doubao CLI connector authorization/);
+  assert.doesNotMatch(transformed, /OJO-AUTH-FLOW:START|OJO-AUTH-FLOW:END/);
+  assert.throws(
+    () => transformSkillMarkdown("ojo-workspace/references/transport-policy.md", "missing markers"),
+    /OJO-AUTH-FLOW/
+  );
+  assert.throws(
+    () => transformSkillMarkdown("generate-irise-snapshots/SKILL.md", "missing script ref"),
+    /build-local-snapshots\.mjs/
+  );
 });
 
 test("audit-cli-signature executes when invoked through a symlink", (t) => {

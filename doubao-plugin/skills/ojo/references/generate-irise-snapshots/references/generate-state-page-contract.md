@@ -4,7 +4,9 @@ This reference mirrors the current `irise-skill` state-page workflow for local a
 
 ## Workflow boundary
 
-`generate_state_page` runs only after prototype source and page dist exist and only when state pages, snapshots, or state coverage are explicitly requested. It does not run inside or automatically after `generate_prototype`.
+Ordinary user requests to design or enrich UI states (loading, empty, error, modal/drawer) in an OJO project belong to remote OJO Agent collaboration via `ojo-workspace`. This contract applies only when maintaining local `.snapshots.json` / `blueprint.json` files explicitly or when `convert-to-ojo` generates baseline snapshots for converted pages.
+
+`generate_state_page` runs only after prototype source and page dist exist—either when local state-page files/snapshots are explicitly requested, or when `convert-to-ojo` generates its required baseline snapshot per converted page. Ordinary `build-irise-prototype` runs do not invoke it automatically.
 
 The server workflow is:
 

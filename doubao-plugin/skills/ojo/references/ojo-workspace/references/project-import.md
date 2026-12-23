@@ -1,19 +1,19 @@
 # Publish with the next CLI
 
-Use only `@touchine-ai/ojo` 2.x. Run `node ../../../scripts/check-ojo-cli.mjs --import` and use exactly its returned `command` for all steps. This requires capability schema 2, generation next, server.v1, prototype publication protocol 1, `project create`, `project team list/get/set` and `prototype publish`. If the installed CLI lacks these features, stop remote publication and report the missing capability. The companion next CLI Team-management change must be merged and released before npm latest can pass the complete import check. Installing latest cannot supply an unreleased command. Local analysis and conversion may continue.
+Use only `@touchine-ai/ojo` 2.x. Run `node ../../../scripts/check-ojo-cli.mjs --import` and use its returned `command` for all steps. It requires capability schema `2`, generation `next`, `server.v1`, `localPrototypePublishProtocol === 1`, `project create`, `project team list/get/set`, `prototype validate`, `prototype build`, and `prototype publish`. If any required feature is missing, stop remote publication and report the gap; local analysis and conversion may continue.
 
-Use the same explicit environment for authentication, creation, publication and readback. For production set `OJO_SERVER_API_BASE=https://ojo.art/api/server/v1` and `OJO_AUTH_WEB_ORIGIN=https://ojo.art` for every CLI invocation. Keep credentials in the CLI.
+Use the same explicit environment for authentication, creation, publication, and readback. For production set `OJO_SERVER_API_BASE=https://ojo.art/api/server/v1` and `OJO_AUTH_WEB_ORIGIN=https://ojo.art` for every CLI invocation. Keep credentials in the CLI.
 
 ## Validate before creation
 
-Apply the publication policy and validate the actual workspace with its native checks and next CLI gates. Ensure page entries, manifests, snapshots and assets satisfy the build contract. Adapt unsupported export metadata locally before attempting upload. Never bypass a gate to preserve an old ZIP-import path.
+Apply the [publication policy](../../convert-to-ojo/references/publication-policy.md) and validate the actual workspace with its native export scripts and the CLI gates:
 
 ```sh
 ojo prototype validate /absolute/path/prepared-ojo --json
 ojo prototype build /absolute/path/prepared-ojo --json
 ```
 
-Only a passed build permits remote creation. If the user requested an explicitly selected project, use its exact ID. An old-framework project cannot be used as a next-framework target.
+Both commands write structured JSON to `stdout` even when exiting `1` on gate failure. On **Node 20**, both `ojo prototype build` and `ojo prototype publish` (which rebuilds internally) may hit `ERR_UNKNOWN_FILE_EXTENSION` loading `rspack.config.ts`; set `NODE_OPTIONS="--import tsx"` (using the workspace's `tsx` dependency) or run under Node 22.18+/24. Only a passed build permits remote creation. If the user selected an existing project, use its exact ID; old-framework projects cannot be used as `server.v1` targets.
 
 ## Create and record the new target
 
@@ -23,13 +23,15 @@ For an explicitly authorized new project:
 ojo project create --name "Project name" --json
 ```
 
-Require `ok=true`, `serviceApi=server.v1`, and a nonempty `projectId`. Immediately persist the exact project ID, environment, source workspace and user intent in `.ojo-next-import.json` beside the workspace. Preserve this receipt before publishing. If the create response is interrupted or lacks an ID, check `project list --json` and resolve the exact target before another create attempt. Do not guess from a project name or create duplicates on upload retries.
+Require `ok=true`, `serviceApi=server.v1`, and a nonempty `projectId` (camelCase). Keep `--name` within `server.v1`'s **1–20 display-width** limit (CJK counts as `2`, ASCII as `1`, roughly ≤10 Chinese characters) to avoid HTTP `400` rejections before creation. Immediately persist `projectId`, environment, source workspace, and user intent in `.ojo-next-import.json` beside the workspace before publishing.
 
-Do not create a conversation to obtain a project ID. Do not reuse a legacy `.ojo-import.json` receipt as proof of a new-framework target.
+- If the create response is interrupted or lacks an ID, inspect `ojo project list --json` (snake_case `projects[].project_id`) and resolve the exact target before creating again. Never guess from a name or create duplicates on retry.
+- If create fails with `PROJECT_DEFAULT_TEAM_SETUP_FAILED`, **the project was already created**. Extract `projectId` from the error details (or `project list`), persist the receipt, and recover its Team with [Team configuration](upload-team.md) instead of calling `project create` again.
+- Do not create a conversation just to obtain an empty import target. Do not reuse a legacy `.ojo-import.json` receipt as proof of a `server.v1` target.
 
-## Set the Team before publication
+## Verify Team before publication
 
-Follow [Team configuration](upload-team.md). Use the current new-framework Team catalog to resolve 原型设计团队 unless the user selected another Team, set it on the recorded target with --sync-skills and require verified readback of both Team and runtime Skill IDs. Respect customized Skill selections on existing targets and preserve other context fields. Persist the verified Team ID and runtime Skill IDs in the import receipt. A missing CLI Team command or failed verification stops publication without creating another target.
+Follow [Team configuration](upload-team.md). On newly created targets, `project create` already initializes **原型设计团队** and synced runtime Skills; verify via `project team get` against the catalog defaults and call `project team set --sync-skills` only if missing, mismatched, or another Team was requested. On existing targets with customized Skills, read `project team get` first and preserve the pre-existing `skillIds` unless the user asked to reset to Team defaults. Record the verified Team ID and expected runtime Skill IDs in `.ojo-next-import.json`.
 
 ## Publish and read back
 
@@ -37,12 +39,14 @@ Follow [Team configuration](upload-team.md). Use the current new-framework Team 
 ojo prototype publish /absolute/path/prepared-ojo --project-id <recordedProjectId> --json
 ```
 
-This rebuilds through the next CLI gates, reads the target via server.v1 canvas-export, prepares prototype uploads, uploads artifacts using server-issued credentials, then commits to `/api/server/v1/projects/<id>/prototype-publish:commit`. Capture `projectId`, `publishId`, `workspaceHash` and `newVersion` from the result and update the receipt. A failed publication keeps the recorded target. Read back its current workspace before retrying after an uncertain commit.
+This rebuilds through the CLI gates, reads the target canvas-export, uploads artifacts, and commits them to the target project. Record `projectId`, `publishId`, `workspaceHash`, and `newVersion` in the receipt. On failure, keep the recorded target and inspect its current state before retrying an uncertain commit.
+
+Read back into a **fresh, isolated parent directory** (`workspace sync` clears `<parentDir>/<project-name>/ojo-prototype`):
 
 ```sh
-ojo workspace sync <recordedProjectId> --path /absolute/path/readback --json
+ojo workspace sync <recordedProjectId> --path /absolute/path/fresh-readback-dir --json
 ```
 
-Verify the returned project ID and downloaded workspace/page/snapshot artifacts against the validated input. Run `project team get <recordedProjectId> --json` again and confirm the saved Team and Skill selection survived publication. Report request acceptance, artifact readback, and hosted rendering as separate results. Browser verification is unavailable in this plugin.
+Verify the returned `projectId` and downloaded workspace, pages, and snapshots against the validated input. Run `ojo project team get <recordedProjectId> --json` again to confirm Team and Skill selections survived publication. Preserving verified source workspace and Team/Skill context is required so subsequent `ojo chat` runs can operate on the published prototype.
 
-This workflow uses only new-framework project, display-team and prototype publication APIs. Team setup is verified through the project workspace context, separately from agent execution or browser rendering.
+Report publication acceptance, artifact readback, and Team verification separately from unavailable canvas verification. **Do not** send `ojo chat` automatically unless the user also asked for optimization, visual exploration, or design review.

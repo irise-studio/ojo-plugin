@@ -11,6 +11,7 @@
 | 任务 | 能力 |
 | --- | --- |
 | 查找 OJO 项目 | 通过 `ojo project list` 查看当前账号的项目。使用前检查已安装的 CLI 是否提供该命令。 |
+| 从零设计或探索视觉方向 | 通过简洁多轮的 `ojo chat` 直接与 OJO Agent 协作完成原型生成、视觉方向探索和页面状态完善，无需本地先写代码。 |
 | 请 OJO 评审现有项目 | 提供项目链接或 ID，通过 `ojo chat` 请 OJO 在项目内给出优化建议，无需下载项目。用 `ojo query` 查进度；当已安装 CLI 支持时可用 `ojo chat history` 读取完整回复，也可在项目对话中查看。 |
 | 在本地编辑原型 | 同步指定项目的 prototype workspace，校验 manifest，构建原型并生成页面状态快照。 |
 | 将本地应用转为 OJO 原型 | 先做只读兼容性预检。符合条件的 React + Vite 应用可基于真实的 OJO 导出转换，再校验构建与状态快照。 |
@@ -76,10 +77,10 @@ Claude Code 和其他 agent 安装相同的四个 skills，包含引用文档、
 
 | Skill | 用途 |
 | --- | --- |
-| `convert-to-ojo` | 检查并转换非 OJO 本地网站或应用 |
-| `build-irise-prototype` | 实现、修复、校验和构建 prototype |
-| `generate-irise-snapshots` | 生成和校验页面状态快照 |
-| `ojo-workspace` | 同步 workspace、执行授权发布和远程对话 |
+| `ojo-workspace` | 默认主入口：从零设计、视觉探索、已有项目多轮对话协作、同步 workspace 与授权发布 |
+| `convert-to-ojo` | 检查、转换并按授权发布非 OJO 本地网站或应用；仅在同时要求优化、视觉探索或评审时再交棒给 `ojo-workspace` |
+| `build-irise-prototype` | 显式本地工程任务：修改、修复、校验和构建 OJO 导出原型源码与门禁 |
+| `generate-irise-snapshots` | 显式本地快照维护：生成和校验 `.snapshots.json` 与 `blueprint.json` |
 
 ## 环境与更新
 

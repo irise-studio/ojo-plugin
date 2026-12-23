@@ -1,51 +1,37 @@
 # OJO optimization handoff
 
-## Trigger and intended sequence
+## Trigger and four stopping boundaries
 
-“Use OJO to optimize this local project” selects conversion preflight first for a non-OJO source. Do not wait for the user to name a framework, ask for conversion, or supply a project ID before inspecting the source. Framework dependencies alone neither admit nor reject a project.
+Match execution strictly to what the user asked for:
 
-For an authorized import-and-optimize request, the sequence is:
+| User request | Stopping boundary |
+| --- | --- |
+| Analysis only / do not modify or upload | Run read-only preflight and report findings. Do not create an output workspace, emit telemetry, or upload. |
+| Convert locally only | Run preflight, behavior-preserving conversion, native + CLI gate validation, and default snapshots. Stop without uploading. |
+| **Convert and publish to OJO only** (no optimization/review request) | Complete conversion, validation, authorized upload, Team verification, and separate-directory readback. Return the project link and verification evidence, then **stop—never send `ojo chat` automatically**. |
+| **Use OJO to optimize / explore / review a local project** | Complete conversion, validation, authorized upload, and verified readback, then **hand off to [ojo-workspace](../../ojo-workspace/SKILL.md)** so OJO Agent drives visual exploration, proposals, or design optimization via concise multi-turn `ojo chat`—do not keep editing the design locally. |
 
-1. Read-only source/scaffold preflight and baseline inventory.
-2. Behavior-preserving conversion into a separate workspace, using a verified real OJO export.
-3. Export-native typecheck/build/package checks and at least one real default snapshot per page.
-4. Authorized new-framework publication with the verified next CLI, followed by artifact readback. Resolve and verify the requested/default 原型设计团队 through the next CLI before publication and read it back afterward. Local Irise Web canvas verification is temporarily unavailable.
-5. A concrete optimization proposal grounded in the imported page.
-6. User confirmation when requested, then prototype edits, rebuild, and snapshots as needed. Publish updated artifacts only within the user's upload scope and report visible verification as unavailable while the local canvas restriction is active.
-
-If upload is blocked, report the exact missing prerequisite and the completed local work. Always report canvas verification as intentionally unavailable while the plugin restriction is active. Do not claim the import or remote optimization succeeded without its required API evidence.
+“Use OJO to optimize this local project” selects conversion preflight first for a non-OJO source; do not wait for the user to name a framework or supply a project ID before inspecting read-only. If an authoritative remote OJO project already exists for the source, check whether it should be iterated directly in `ojo-workspace` instead of re-converting.
 
 ## Preparation versus design approval
 
-Honor the user's actual wording and established preferences. A user may authorize importing/uploading the unchanged baseline before reviewing design changes. In that case, “show a proposal before executing optimization” gates visual, content, and interaction changes; do not ask again to perform already authorized import preparation.
+Honor the user's approval boundaries:
 
-Conversely, “analysis only,” “do not change files,” “do not upload,” or “confirm before any execution” limits preparation too. Keep that phase read-only and explain conversion/upload requirements in the proposal. When the approval boundary is ambiguous, complete source preflight and clarify only whether import preparation is included before generating files or uploading.
+- Explicit upload requests or an established user preference authorize converting and uploading a behavior-preserving copy (see [publication policy](publication-policy.md)). Production (`ojo.art`) alone does not add a second confirmation.
+- “Analysis only,” “do not change files,” “do not upload,” or “confirm before any execution” gates preparation too.
+- When the approval boundary is ambiguous, finish read-only preflight and clarify whether preparation/upload is included before writing files or uploading.
+- Do not treat an example preference or plugin installation as standing upload authorization.
 
-An explicit user preference can establish the import-first workflow, for example:
+## Target, Team, and remote handoff
 
-> When I ask to use OJO to optimize a local project, first convert and upload a behavior-preserving copy to the target I specify or explicitly authorize you to create. Proposal confirmation gates design changes. Do not overwrite unrelated projects.
+- Follow [project import](../../ojo-workspace/references/project-import.md) for `project create`, `.ojo-next-import.json`, Team verification, `prototype publish`, and isolated-directory `workspace sync` readback.
+- When the user also asked for design optimization, visual exploration, or review, hand off the verified project ID to [remote collaboration](../../ojo-workspace/references/remote-chat.md). Send a concise 1–3 sentence goal message (proposal-only only when the user asked to see a proposal before changes), retrieve the real answer via `ojo chat history`, and iterate conversationally.
+- Never present agent-authored prose as OJO output. If upload or remote chat fails, report the exact blocker—do not silently rewrite the design locally without user consent.
 
-This example is not itself user authorization. Apply a preference only when the user has actually supplied or adopted it in the conversation or accessible user instructions. Do not install a particular user's preference as a universal plugin permission. A request to configure the plugin alone does not authorize uploading the current source project.
+## Routing examples
 
-## Scaffold and target resolution
-
-Use the source/export inventory and provenance rules in the parent skill. The plugin does not bundle a production scaffold; ask for a usable real OJO export only after targeted local inspection fails. Never create a dummy runtime to pass the gate.
-
-Use an explicitly authorized new-framework project ID, or create an authorized empty target with `project create --name <name> --json`. Follow [publication](../../ojo-workspace/references/project-import.md), persist the identity before uploading, and reuse it on retries. Use remote chat only for a requested message.
-
-For checked projects targeting `ojo.art`, apply the [publication policy](publication-policy.md). Reuse an explicit upload request or the user's standing authorization; production alone does not introduce another confirmation. Passing conversion checks does not override analysis-only or no-upload instructions.
-
-Use the parent's publication requirements and the OJO Workspace CLI contract. Conversion and validation do not upload anything; verify and report the actual publication result separately. Upload only required sanitized source/configuration/assets, never credentials, caches, or unrelated files.
-
-## Remote proposal and approved execution
-
-When the user asks OJO’s remote agent to propose or execute optimization, follow [remote chat](../../ojo-workspace/references/remote-chat.md). Verify the existing `ojo chat` / `ojo query` commands (and `ojo chat history` when `optionalChecks.chatHistory` is `true`), send a proposal-only request to the imported project, retrieve the actual answer, and wait for the requested confirmation before sending implementation instructions. Upload alone does not send a message. Missing response content or a failed remote call is a capability/runtime limitation, not a blanket chat prohibition. Never present Codex-authored analysis as OJO output.
-
-## Routing examples for review
-
-- “用 OJO 优化当前本地网站”：inspect locally and select convert-to-ojo for a non-OJO source; resolve preparation authorization and target before mutation.
-- “先转换上传到这个 OJO 项目，再给方案，我确认后改”：convert, validate, upload to that target, verify, propose, and stop before design changes.
-- Same request with an established import-first preference: reuse it without another upload permission question; still resolve missing target facts.
-- “只给方案，不改文件，不上传”：read-only preflight and proposal; no output workspace or conversion telemetry event.
-- Existing conforming OJO workspace: preserve it and route authorized editing to build-irise-prototype; no reconversion.
-- Missing scaffold, project ID, or unsupported required server behavior: report the precise blocker; do not fabricate import success.
+- “只给方案，不改文件，不上传” → read-only preflight only; no output directory or telemetry.
+- “把这个本地站点转成 OJO 原型，别上传” → local conversion, build, and default snapshots only.
+- “把这个本地项目转换并发布到 OJO（<目标或新建>）” → convert, validate, publish, verify Team and readback, and **stop** (no `ojo chat`).
+- “用 OJO 优化当前本地网站” → preflight non-OJO source; once authorized upload and readback pass, hand off to `ojo-workspace` for OJO Agent dialogue.
+- Existing conforming OJO workspace synced from a remote project → iterate design changes via `ojo-workspace`; use `build-irise-prototype` only for explicit local source/build work.

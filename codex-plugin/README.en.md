@@ -23,10 +23,10 @@ The plugin includes these skills:
 
 | Skill | Purpose |
 | --- | --- |
-| `convert-to-ojo` | Inspect and convert non-OJO local websites or applications |
-| `build-irise-prototype` | Implement, repair, validate, and build local prototypes |
-| `generate-irise-snapshots` | Generate and validate page state snapshots |
-| `ojo-workspace` | Synchronize workspaces, publish with authorization, and run remote OJO chat and query operations |
+| `ojo-workspace` | Default entrypoint: from-scratch design, visual exploration, multi-turn remote OJO chat, workspace sync, and authorized publication |
+| `convert-to-ojo` | Inspect, convert, and publish non-OJO local websites or apps; hand off to `ojo-workspace` only if optimization, visual exploration, or review is also requested |
+| `build-irise-prototype` | Explicit local engineering: edit, repair, validate, and build exported OJO prototype workspaces |
+| `generate-irise-snapshots` | Explicit local snapshot maintenance: generate and validate `.snapshots.json` and `blueprint.json` |
 
 The plugin is displayed as **OJO**. Local Irise Web canvas preview is temporarily unavailable. Remote operations use verified CLI or API operations.
 

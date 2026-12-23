@@ -1,0 +1,4 @@
+interface:
+  display_name: "Generate Irise Snapshots"
+  short_description: "Validate and build local OJO page state snapshot files"
+  default_prompt: "Use $generate-irise-snapshots to extract, validate, and materialize local .snapshots.json and blueprint.json files for this compiled OJO prototype."

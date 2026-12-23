@@ -1,26 +1,27 @@
 version: 1
 entrypoint: SKILL.md
 subskills:
-  - id: convert-to-ojo
-    path: references/convert-to-ojo/SKILL.md
-    triggers:
-      - 优化、美化、改版或重构本地网站/应用
-      - 将 React + Vite 或其他前端项目转换为 OJO 原型
-      - 对本地项目做 OJO 兼容性只读预检
   - id: ojo-workspace
     path: references/ojo-workspace/SKILL.md
     triggers:
-      - 查询 OJO 项目列表
-      - 同步远端 OJO 项目 workspace 到本地
-      - 查询或设置项目 Team、授权发布原型到 OJO
-      - 通过 ojo chat / query / chat history 与远端 OJO 协作
+      - 使用 OJO 从零设计产品或生成可交互原型
+      - 视觉方向、风格方案探索与设计评审
+      - 迭代改版已有 OJO 项目或完善加载、空态、错误、弹窗状态
+      - 检查登录态、查询 OJO 项目列表、获取原型预览图
+      - 同步远端 workspace、设置项目 Team、授权发布或开展多轮 ojo chat 对话
+  - id: convert-to-ojo
+    path: references/convert-to-ojo/SKILL.md
+    triggers:
+      - 对本地非 OJO 网站或应用做兼容性只读预检
+      - 将本地 React + Vite 或其他前端项目转换并（按授权）发布为 OJO 原型
+      - 用 OJO 优化、探索或评审本地现有项目（接入发布并回读后再按需交棒 ojo-workspace）
   - id: build-irise-prototype
     path: references/build-irise-prototype/SKILL.md
     triggers:
-      - 修改或修复已符合 OJO 契约的本地 prototype 源码
-      - 校验页面 manifest、TypeScript 与 Rspack 构建产物
+      - 仅限明确要求在本地修改或修复已符合 OJO 契约的 prototype 源码
+      - 离线校验页面 manifest、TypeScript 与 Rspack 构建门禁，或执行接入阶段构建
   - id: generate-irise-snapshots
     path: references/generate-irise-snapshots/SKILL.md
     triggers:
-      - 提取、生成或校验页面状态快照（.snapshots.json）
-      - 构建和核验 blueprint.json
+      - 仅限明确要求本地提取、生成或校验页面状态快照（.snapshots.json）
+      - 本地构建和核验 blueprint.json，或为接入转换生成默认快照
